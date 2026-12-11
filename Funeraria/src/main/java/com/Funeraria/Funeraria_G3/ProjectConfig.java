@@ -14,16 +14,21 @@ import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 import org.thymeleaf.spring6.templateresolver.SpringResourceTemplateResolver;
 import org.thymeleaf.templatemode.TemplateMode;
 
+// Configuración general del MVC: páginas que no necesitan controlador, el motor de plantillas
+// y el manejo de idiomas (es, en, fr, pt). Es la misma idea del ProjectConfig de Tienda.
 @Configuration
 public class ProjectConfig implements WebMvcConfigurer {
 
+    // Rutas que solo muestran una vista, sin lógica, por eso no tienen controlador propio
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController("/").setViewName("index");
-        // Página principal después del ingreso (temporal mientras se trabaja el dashboard)
-        registry.addViewController("/principal").setViewName("inicio/principal");
+        // HU-20: inicio de sesión y acceso denegado (igual que en Tienda)
+        registry.addViewController("/login").setViewName("login");
+        registry.addViewController("/acceso_denegado").setViewName("acceso_denegado");
     }
 
+    // Le dice a Thymeleaf dónde buscar las plantillas (resources/templates) y que son .html
     @Bean
     public SpringResourceTemplateResolver templateResolver_0() {
         SpringResourceTemplateResolver resolver = new SpringResourceTemplateResolver();
@@ -35,6 +40,7 @@ public class ProjectConfig implements WebMvcConfigurer {
         return resolver;
     }
 
+    // El idioma escogido se guarda en la sesión; si nunca se escogió, se usa el del servidor
     @Bean
     public LocaleResolver localeResolver() {
         var slr = new SessionLocaleResolver();
@@ -44,6 +50,7 @@ public class ProjectConfig implements WebMvcConfigurer {
         return slr;
     }
 
+    // Con ?lang=en (o es, fr, pt) en cualquier URL se cambia el idioma de la sesión
     @Bean
     public LocaleChangeInterceptor localeChangeInterceptor() {
         var lci = new LocaleChangeInterceptor();
@@ -56,6 +63,7 @@ public class ProjectConfig implements WebMvcConfigurer {
         registro.addInterceptor(localeChangeInterceptor());
     }
 
+    // Textos de la aplicación: messages.properties y sus versiones por idioma (messages_xx)
     @Bean("messageSource")
     public MessageSource messageSource() {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();

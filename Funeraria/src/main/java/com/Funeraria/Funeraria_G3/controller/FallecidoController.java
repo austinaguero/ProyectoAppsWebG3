@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+// Pantallas de fallecidos (/fallecido), para el Personal operativo.
 @Slf4j
 @Controller
 @RequiredArgsConstructor
@@ -30,6 +31,7 @@ public class FallecidoController {
     private final DireccionService direccionService;
     private final MessageSource messageSource;
 
+    // Además de los fallecidos se mandan los clientes activos (responsable) y los catálogos de la dirección
     @GetMapping("/listado")
     public String listado(Model model) {
         var fallecidos = fallecidoService.getFallecidos(false);
@@ -91,6 +93,7 @@ public class FallecidoController {
         return "redirect:/fallecido/listado";
     }
 
+    // Si el fallecido tiene servicios o sepelios el servicio lanza IllegalStateException y se muestra el error
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam String cedulaFallecido, RedirectAttributes redirectAttributes) {
         String titulo = "todoOk";

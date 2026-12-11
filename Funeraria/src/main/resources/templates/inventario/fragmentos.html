@@ -1,0 +1,312 @@
+<!-- 1 Fragmento con el título, el mantenimiento de productos y el formulario (modal) para registrar una entrada
+     de productos al inventario (HU-14); la entrada se abre con el botón «Entrada» de la fila de cada producto -->
+<section th:fragment="formulario">
+    <div class="titulo-pagina">
+        <h1>[[#{inventario.titulo}]]</h1>
+    </div>
+    <!-- HU-16 criterio 1: alerta visible de los productos por debajo de su stock mínimo -->
+    <div class="alert alerta-mora mt-3 mb-0" role="alert" th:if="${alertasActivas != null and !alertasActivas.empty}">
+        <h5><i class="fa-solid fa-triangle-exclamation"></i> [[#{stock.alerta.titulo(${#lists.size(alertasActivas)})}]]</h5>
+        <ul class="mb-0">
+            <li th:each="a : ${alertasActivas}">
+                [[#{stock.alerta.linea(${a.producto.nombreProducto},${a.producto.stockActual},${a.producto.stockMinimo})}]]
+                <small class="text-muted">· [[#{stock.alerta.desde(${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy HH:mm')})}]]</small>
+            </li>
+        </ul>
+    </div>
+    <div class="py-3">
+        <button type="button"
+                class="btn btn-funeraria"
+                data-bs-toggle="modal"
+                data-bs-target="#productoModal"
+                data-modo="agregar"
+                th:data-titulo="#{producto.agregar}">
+            <i class="fa-solid fa-box-open"></i>
+            [[#{producto.agregar}]]
+        </button>
+    </div>
+    <!-- Mantenimiento de productos: formulario unificado (modal) para agregar y modificar un producto -->
+    <div class="modal fade" id="productoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Si trae productoId es una modificación y se pide confirmación antes de guardar -->
+                <form id="productoForm"
+                      method="post"
+                      th:action="@{/producto/guardar}"
+                      enctype="multipart/form-data"
+                      data-confirmar-edicion="productoId">
+                    <div class="modal-header encabezado-modal">
+                        <h5 class="modal-title" id="productoModalTitulo"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="productoId" name="idProducto"/>
+                        <div class="mb-3">
+                            <label for="productoNombre">[[#{producto.nombre}]]</label>
+                            <input type="text" id="productoNombre" name="nombreProducto" maxlength="100"
+                                   class="form-control" required/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="productoDescripcion">[[#{producto.descripcion}]]</label>
+                            <textarea id="productoDescripcion" name="descripcion" maxlength="500" rows="2"
+                                      class="form-control" required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label for="productoPrecio">[[#{inventario.precio}]]</label>
+                                <input type="number" id="productoPrecio" name="precioUnitario" min="0.01" step="0.01"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label for="productoStockMinimo">[[#{inventario.stockMinimo}]]</label>
+                                <input type="number" id="productoStockMinimo" name="stockMinimo" min="0" step="1"
+                                       class="form-control" required/>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="productoEstado">[[#{sepelio.estado}]]</label>
+                            <select id="productoEstado" name="estado.idEstado" class="form-select" required>
+                                <option th:each="e : ${estadosProducto}" th:value="${e.idEstado}">[[${e.nombreEstado}]]</option>
+                            </select>
+                        </div>
+                        <!-- Foto del producto: se sube a Firebase Storage (como la imagen del producto en Tienda) -->
+                        <div class="mb-3">
+                            <label for="productoImagenFile">[[#{producto.imagen}]]</label>
+                            <input type="file" id="productoImagenFile" name="imagenFile" accept="image/*" class="form-control"
+                                   th:data-maximo="#{producto.imagenGrande}"/>
+                            <small class="text-muted">[[#{producto.imagenAyuda}]]</small>
+                            <img id="productoPreview" class="d-none mt-2 imagen-producto-grande" alt=""/>
+                        </div>
+                        <!-- Las existencias no se editan aquí: un producto nuevo inicia en 0 y suben con «Registrar entrada» -->
+                        <small class="text-muted">[[#{producto.ayudaStock}]]</small>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa-solid fa-xmark"></i> [[#{accion.cerrar}]]
+                        </button>
+                        <button type="submit" class="btn btn-funeraria">
+                            <i class="fa-solid fa-floppy-disk"></i> [[#{accion.guardar}]]
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="inventarioModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="inventarioForm"
+                      method="post"
+                      th:action="@{/inventario/guardar}">
+                    <div class="modal-header encabezado-modal">
+                        <h5 class="modal-title" id="inventarioModalTitulo"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- El producto viene de la fila donde se pulsó «Entrada» y no se puede cambiar -->
+                        <div class="mb-3">
+                            <label for="inventarioProductoNombre">[[#{inventario.producto}]]</label>
+                            <input type="text" id="inventarioProductoNombre" class="form-control" readonly/>
+                            <input type="hidden" id="inventarioProductoId" name="producto.idProducto"/>
+                        </div>
+                        <!-- HU-14 criterio 2: el servidor rechaza una cantidad menor o igual a cero -->
+                        <div class="mb-3">
+                            <label for="inventarioCantidad">[[#{inventario.cantidad}]]</label>
+                            <input type="number" id="inventarioCantidad" name="cantidad" step="1"
+                                   class="form-control" required/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="inventarioDocumento">[[#{inventario.documento}]]</label>
+                            <input type="text" id="inventarioDocumento" name="documentoSoporte" maxlength="100"
+                                   class="form-control" required th:placeholder="#{inventario.documentoAyuda}"/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="inventarioResponsable">[[#{inventario.responsable}]]</label>
+                            <!-- HU-20: el responsable es el usuario conectado -->
+                            <input type="text" id="inventarioResponsable" class="form-control" readonly
+                                   th:value="${session.nombreUsuario}"/>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa-solid fa-xmark"></i> [[#{accion.cerrar}]]
+                        </button>
+                        <button type="submit" class="btn btn-funeraria">
+                            <i class="fa-solid fa-floppy-disk"></i> [[#{accion.guardar}]]
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2 Fragmento con las existencias de los productos del catálogo -->
+<section th:fragment="listado">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{inventario.listado}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${productos != null and !productos.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>[[#{producto.imagen}]]</th>
+                                    <th>[[#{inventario.producto}]]</th>
+                                    <th>[[#{inventario.precio}]]</th>
+                                    <th>[[#{inventario.stock}]]</th>
+                                    <th>[[#{inventario.stockMinimo}]]</th>
+                                    <th>[[#{sepelio.estado}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${productos}">
+                                    <td>[[${p.idProducto}]]</td>
+                                    <td>
+                                        <img th:if="${p.rutaImagen != null}" th:src="${p.rutaImagen}"
+                                             th:alt="${p.nombreProducto}" class="imagen-producto"/>
+                                        <i th:unless="${p.rutaImagen != null}" class="fa-solid fa-image text-muted fs-3"></i>
+                                    </td>
+                                    <td>[[${p.nombreProducto}]]<br/>
+                                        <small class="text-muted">[[${p.descripcion}]]</small></td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(p.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td>[[${p.stockActual}]]
+                                        <!-- HU-16: el producto tiene una alerta de stock mínimo activa -->
+                                        <span th:if="${#lists.contains(alertasActivas.![producto.idProducto], p.idProducto)}"
+                                              class="badge estado mora">[[#{stock.bajoMinimo}]]</span></td>
+                                    <td>[[${p.stockMinimo}]]</td>
+                                    <td><span class="badge estado">[[${p.estado.nombreEstado}]]</span></td>
+                                    <td class="text-nowrap">
+                                        <!-- Abre el formulario de entrada con este producto -->
+                                        <button type="button" th:if="${p.estado.nombreEstado == 'Activo'}"
+                                                class="btn btn-sm btn-funeraria"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#inventarioModal"
+                                                                                                th:data-titulo="#{inventario.agregar}"
+                                                th:data-producto="${p.idProducto}"
+                                                th:data-producto-nombre="${p.nombreProducto + ' (' + #messages.msg('inventario.stockTexto', p.stockActual) + ')'}">
+                                            <i class="fa-solid fa-plus"></i> [[#{inventario.entrada}]]
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-sm btn-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#productoModal"
+                                                data-modo="editar"
+                                                th:data-titulo="#{producto.editar}"
+                                                th:data-id="${p.idProducto}"
+                                                th:data-nombre="${p.nombreProducto}"
+                                                th:data-descripcion="${p.descripcion}"
+                                                th:data-precio="${p.precioUnitario}"
+                                                th:data-stock-minimo="${p.stockMinimo}"
+                                                th:data-estado="${p.estado.idEstado}"
+                                                th:data-imagen="${p.rutaImagen != null ? p.rutaImagen : ''}">
+                                            <i class="fas fa-pencil-alt"></i> [[#{accion.actualizar}]]
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-danger"
+                                                data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                th:data-bs-id="${p.idProducto}"
+                                                th:data-bs-descripcion="${' ' + p.idProducto + ' - ' + p.nombreProducto}">
+                                            <i class="fa-solid fa-trash"></i> [[#{accion.eliminar}]]
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${productos == null or productos.empty}">
+                        <span>[[#{lista.vacia}]]</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <div class="card text-center tarjeta-total mb-3">
+                <div class="card-body"><h3>[[#{inventario.total}]]</h3>
+                    <h4 class="fs-2"><i class="fa-solid fa-boxes-stacked"></i> [[${totalProductos}]]</h4>
+                </div></div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Fragmento con el historial de movimientos del inventario: fecha, hora y usuario responsable (HU-14) -->
+<section th:fragment="movimientos">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{inventario.movimientos}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${movimientos != null and !movimientos.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{inventario.fechaHora}]]</th>
+                                    <th>[[#{inventario.tipo}]]</th>
+                                    <th>[[#{inventario.producto}]]</th>
+                                    <th>[[#{inventario.cantidad}]]</th>
+                                    <th>[[#{inventario.documento}]]</th>
+                                    <th>[[#{inventario.responsable}]]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="m : ${movimientos}">
+                                    <td class="text-nowrap">[[${#temporals.format(m.fechaMovimiento, 'dd/MM/yyyy HH:mm')}]]</td>
+                                    <td><span class="badge estado">[[${m.tipoMovimiento}]]</span></td>
+                                    <td>[[${m.producto.nombreProducto}]]</td>
+                                    <td>[[${m.tipoMovimiento == 'Entrada' ? '+' : '-'}]][[${m.cantidad}]]</td>
+                                    <td>[[${m.documentoSoporte}]]</td>
+                                    <td>[[${m.usuario.persona.nombreCompleto}]]</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${movimientos == null or movimientos.empty}">
+                        <span>[[#{lista.vacia}]]</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Fragmento (HU-16) con el historial de alertas de stock mínimo: las desactivadas se conservan -->
+<section th:fragment="alertas">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{stock.historial}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${alertas != null and !alertas.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{stock.fechaAlerta}]]</th>
+                                    <th>[[#{inventario.producto}]]</th>
+                                    <th>[[#{stock.existenciasAlerta}]]</th>
+                                    <th>[[#{inventario.stockMinimo}]]</th>
+                                    <th>[[#{sepelio.estado}]]</th>
+                                    <th>[[#{stock.fechaDesactivacion}]]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="a : ${alertas}">
+                                    <td class="text-nowrap">[[${#temporals.format(a.fechaAlerta, 'dd/MM/yyyy HH:mm')}]]</td>
+                                    <td>[[${a.producto.nombreProducto}]]</td>
+                                    <td>[[${a.stockAlerta}]]</td>
+                                    <td>[[${a.stockMinimo}]]</td>
+                                    <td>
+                                        <span th:if="${a.estado.nombreEstado == 'Activo'}" class="badge estado mora">[[#{stock.activa}]]</span>
+                                        <span th:unless="${a.estado.nombreEstado == 'Activo'}" class="badge estado">[[#{stock.desactivada}]]</span>
+                                    </td>
+                                    <td class="text-nowrap">[[${a.fechaDesactivacion != null ? #temporals.format(a.fechaDesactivacion, 'dd/MM/yyyy HH:mm') : ''}]]</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${alertas == null or alertas.empty}">
+                        <span>[[#{stock.sinAlertas}]]</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

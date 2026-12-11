@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Domicilio de una persona (se usa para el fallecido). Provincia, cantón y distrito
+// salen de los catálogos; otrasSennas es el texto libre de las señas.
 @Getter
 @Setter
 @NoArgsConstructor

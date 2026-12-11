@@ -30,6 +30,7 @@ public class PagoController {
     private final MetodoPagoService metodoPagoService;
     private final MessageSource messageSource;
 
+    // Estado de cuenta de todos los contratos, con lo necesario para el modal de pago y la alerta de mora
     @GetMapping("/listado")
     public String listado(Model model) {
         var financiamientos = pagoService.getFinanciamientos();
@@ -39,19 +40,33 @@ public class PagoController {
         // Con «hoy» la vista distingue «Al día» de «En mora» y con la tasa muestra el recargo
         model.addAttribute("hoy", LocalDate.now());
         model.addAttribute("tasaRecargo", pagoService.getTasaRecargo());
+        // HU-13 criterio 1: alerta de los contratos con cuotas en mora mayor a los días configurados
+        model.addAttribute("morosos", pagoService.getMorosos(pagoService.getDiasAlerta()));
+        model.addAttribute("diasAlerta", pagoService.getDiasAlerta());
         return "pago/listado";
     }
 
-    // HU-11: consulta SQL de contratos por número, cédula o nombre del cliente y por situación
+    // HU-11: consulta SQL de contratos por número, cédula o nombre del cliente y por situación.
+    // HU-11 criterio 2: si llega «planContrato», en el plan de pagos de ese contrato se listan
+    // únicamente las cuotas del estado escogido en «estadoCuota» (alDia, mora o pagado)
     @PostMapping("/consultaSQL")
     public String consultaSQL(@RequestParam(defaultValue = "") String buscar,
-            @RequestParam(defaultValue = "") String situacion, Model model) {
+            @RequestParam(defaultValue = "") String situacion,
+            @RequestParam(required = false) Integer planContrato,
+            @RequestParam(defaultValue = "") String estadoCuota, Model model) {
+        if (planContrato != null) {
+            model.addAttribute("planContrato", planContrato);
+            model.addAttribute("estadoCuota", estadoCuota);
+            model.addAttribute("cuotasFiltradas", pagoService.consultaSQLPlanPagos(planContrato, estadoCuota));
+        }
         var financiamientos = pagoService.consultaSQL(buscar, situacion);
         model.addAttribute("financiamientos", financiamientos);
         model.addAttribute("totalFinanciamientos", financiamientos.size());
         model.addAttribute("metodosPago", metodoPagoService.getMetodosPago(true));
         model.addAttribute("hoy", LocalDate.now());
         model.addAttribute("tasaRecargo", pagoService.getTasaRecargo());
+        model.addAttribute("morosos", pagoService.getMorosos(pagoService.getDiasAlerta()));
+        model.addAttribute("diasAlerta", pagoService.getDiasAlerta());
         model.addAttribute("buscar", buscar);
         model.addAttribute("situacion", situacion);
         return "pago/listado";

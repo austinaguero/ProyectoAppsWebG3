@@ -11,10 +11,11 @@ import com.Funeraria.Funeraria_G3.repository.UsuarioRepository;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Agenda de sepelios (HU-06 y HU-07) y reserva de la unidad de sepultura (HU-09).
+// Cada cambio mueve también el estado del servicio y de la unidad, por eso todo va en transacción.
 @Service
 @RequiredArgsConstructor
 public class SepelioService {
@@ -24,17 +25,16 @@ public class SepelioService {
     private static final String DISPONIBLE = "Disponible";
     private static final String RESERVADA = "Reservada";
 
-    // HU-07: horas que se considera ocupado el responsable desde el inicio de un sepelio
-    @Value("${sepelio.duracion.horas:2}")
-    private long duracionHoras;
-
     // Los repositorios son final para asegurar la inmutabilidad
     private final SepelioRepository sepelioRepository;
     private final ServicioRepository servicioRepository;
     private final UsuarioRepository usuarioRepository;
     private final EstadoRepository estadoRepository;
+    // HU-07: horas que se considera ocupado el responsable desde el inicio de un sepelio (constante del sistema)
+    private final ConstanteService constanteService;
     private final UnidadSepulturaRepository unidadSepulturaRepository;
 
+    // Agenda ordenada por hora
     @Transactional(readOnly = true)
     public List<Sepelio> getSepelios() {
         return sepelioRepository.findAllByOrderByHoraSepelioAsc();
@@ -118,6 +118,11 @@ public class SepelioService {
         }
     }
 
+    // HU-07: horas que el responsable queda ocupado por sepelio (constante sepelio.duracion.horas)
+    public long getDuracionHoras() {
+        return constanteService.getEntero("sepelio.duracion.horas", 2);
+    }
+
     // HU-07: sepelios del mismo responsable que empiezan a menos de "duracionHoras"
     // antes o después de este. Al editar se excluye el mismo sepelio.
     @Transactional(readOnly = true)
@@ -126,7 +131,7 @@ public class SepelioService {
         // Un sepelio nuevo no tiene id: se usa 0 para que no excluya ninguno
         var excluir = sepelio.getIdSepelio() != null ? sepelio.getIdSepelio() : 0;
         return sepelioRepository.consultaSQL(sepelio.getResponsable().getCedulaUsuario(),
-                horaSepelio.minusHours(duracionHoras), horaSepelio.plusHours(duracionHoras), excluir);
+                horaSepelio.minusHours(getDuracionHoras()), horaSepelio.plusHours(getDuracionHoras()), excluir);
     }
 
     // HU-09 precondición: la unidad escogida debe estar «Disponible»
@@ -145,6 +150,7 @@ public class SepelioService {
         return unidad != null && DISPONIBLE.equals(unidad.getEstado().getNombreEstado());
     }
 
+    // La unidad escogida en el formulario; si no existe es un id manipulado
     private UnidadSepultura getUnidad(Integer idUnidadSepultura) {
         return unidadSepulturaRepository.findById(idUnidadSepultura)
                 .orElseThrow(() -> new IllegalArgumentException("La unidad de sepultura no existe."));
@@ -158,6 +164,7 @@ public class SepelioService {
         }
     }
 
+    // Estado por nombre (Programado, Reservada, Disponible...)
     private Estado getEstado(String nombre) {
         return estadoRepository.findByNombreEstado(nombre)
                 .orElseThrow(() -> new IllegalStateException("No existe el estado " + nombre + "."));

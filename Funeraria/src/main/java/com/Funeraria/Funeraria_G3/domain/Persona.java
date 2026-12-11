@@ -7,6 +7,8 @@ import java.io.Serializable;
 import java.util.List;
 import lombok.*;
 
+// Datos personales compartidos: clientes, fallecidos y usuarios se enlazan aquí por la cédula.
+// Así una misma persona no se duplica si es cliente y además usuario del sistema.
 @Getter
 @Setter
 @NoArgsConstructor
@@ -42,6 +44,14 @@ public class Persona implements Serializable {
     // Sin "cascade" ni "orphanRemoval" para evitar la propagación de operaciones.
     @OneToMany(mappedBy = "persona")
     private List<Direccion> direcciones;
+
+    // Relaciones de uno a muchos con los teléfonos y correos de contacto de la persona
+    // Sin "cascade" ni "orphanRemoval" para evitar la propagación de operaciones.
+    @OneToMany(mappedBy = "persona")
+    private List<Telefono> telefonos;
+
+    @OneToMany(mappedBy = "persona")
+    private List<Correo> correos;
 
     // Nombre y apellidos juntos para mostrar en listados y selects
     public String getNombreCompleto() {

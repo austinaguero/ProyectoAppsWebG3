@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function modoServicio(editar) {
         grupoServicio.classList.toggle('d-none', editar);
         grupoServicioTexto.classList.toggle('d-none', !editar);
+        // Un campo deshabilitado no se envía en el form, así solo viaja uno de los dos (el select o el oculto)
         servicio.disabled = editar;
         servicioFijo.disabled = !editar;
     }

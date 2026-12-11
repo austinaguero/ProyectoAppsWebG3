@@ -15,10 +15,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Pagos de cuotas, estado de cuenta y mora (HU-11 a HU-13). Las fechas siempre se toman
+// de Java (LocalDate.now()) para no depender de la zona horaria de la base.
 @Service
 @RequiredArgsConstructor
 public class PagoService {
@@ -26,14 +27,12 @@ public class PagoService {
     private static final String ACTIVO = "Activo";
     private static final String PAGADA = "Pagada";
 
-    // HU-12: porcentaje de recargo sobre el monto de una cuota que se paga vencida
-    @Value("${pago.recargo.porcentaje:5}")
-    private BigDecimal porcentajeRecargo;
-
     // Los repositorios son final para asegurar la inmutabilidad
     private final PagoRepository pagoRepository;
     private final CuotaRepository cuotaRepository;
     private final FinanciamientoRepository financiamientoRepository;
+    // El recargo (HU-12) y los días de la alerta de mora (HU-13) son constantes del sistema
+    private final ConstanteService constanteService;
     private final MetodoPagoRepository metodoPagoRepository;
     private final EstadoRepository estadoRepository;
 
@@ -46,9 +45,27 @@ public class PagoService {
     // HU-11: consulta SQL de contratos por número o cliente y por situación (alDia, mora, pagado)
     @Transactional(readOnly = true)
     public List<Financiamiento> consultaSQL(String texto, String situacion) {
-        return financiamientoRepository.consultaSQLEstadoCuenta(texto.trim(), situacion);
+        return financiamientoRepository.consultaSQLEstadoCuenta(texto.trim(), situacion, LocalDate.now());
     }
 
+    // HU-11 criterio 2: cuotas del plan de pagos de un contrato filtradas por estado (alDia, mora, pagado)
+    @Transactional(readOnly = true)
+    public List<Cuota> consultaSQLPlanPagos(Integer idFinanciamiento, String estadoCuota) {
+        return cuotaRepository.consultaSQLPlanPagos(idFinanciamiento, estadoCuota, LocalDate.now());
+    }
+
+    // HU-13: contratos con alguna cuota sin pagar vencida hace más de «dias» días (0 trae toda la mora)
+    @Transactional(readOnly = true)
+    public List<Financiamiento> getMorosos(int dias) {
+        return financiamientoRepository.consultaSQLMorosos(LocalDate.now().minusDays(dias));
+    }
+
+    // HU-13: días de atraso que disparan la alerta (constante pago.mora.alerta.dias)
+    public int getDiasAlerta() {
+        return constanteService.getEntero("pago.mora.alerta.dias", 10);
+    }
+
+    // Cuota escogida en el estado de cuenta para pagarla
     @Transactional(readOnly = true)
     public Optional<Cuota> getCuota(Integer idCuota) {
         return cuotaRepository.findById(idCuota);
@@ -58,12 +75,13 @@ public class PagoService {
     @Transactional(readOnly = true)
     public List<Cuota> getCuotasEnMora(Cuota cuota) {
         return cuotaRepository.consultaSQLMora(cuota.getFinanciamiento().getIdFinanciamiento(),
-                cuota.getNumeroCuota());
+                cuota.getNumeroCuota(), LocalDate.now());
     }
 
     // HU-12: tasa del recargo (porcentaje / 100); la vista la usa para mostrar el recargo de las cuotas en mora
+    // (constante pago.recargo.porcentaje)
     public BigDecimal getTasaRecargo() {
-        return porcentajeRecargo.movePointLeft(2);
+        return constanteService.getDecimal("pago.recargo.porcentaje", BigDecimal.valueOf(5)).movePointLeft(2);
     }
 
     // HU-12: recargo de una cuota sin pagar que ya venció; 0 si todavía no vence
@@ -144,6 +162,7 @@ public class PagoService {
         financiamientoRepository.save(financiamiento);
     }
 
+    // Estados de cuota y contrato (Pendiente, Pagada, Activo...) por nombre
     private Estado getEstado(String nombre) {
         return estadoRepository.findByNombreEstado(nombre)
                 .orElseThrow(() -> new IllegalStateException("No existe el estado " + nombre + "."));

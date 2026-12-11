@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Rol de seguridad: Administrador, Personal operativo, Encargado de ventas y Contador.
+// En Spring Security se usan como ROLE_ + nombreRol (ver UsuarioDetailsService).
 @Getter
 @Setter
 @NoArgsConstructor

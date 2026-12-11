@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+// Agenda de sepelios (/sepelio), Personal operativo. Aquí se revisan los choques de horario
+// (HU-07) antes de mandar a guardar.
 @Slf4j
 @Controller
 @RequiredArgsConstructor
@@ -35,6 +37,7 @@ public class SepelioController {
     private final UnidadSepulturaService unidadSepulturaService;
     private final MessageSource messageSource;
 
+    // Agenda más lo que necesita el modal: servicios activos, colaboradores y unidades libres
     @GetMapping("/listado")
     public String listado(Model model) {
         var sepelios = sepelioService.getSepelios();
@@ -102,6 +105,7 @@ public class SepelioController {
         return "redirect:/sepelio/listado";
     }
 
+    // Al eliminar, el servicio vuelve a Activo y la unidad queda libre (lo hace SepelioService)
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idSepelio, RedirectAttributes redirectAttributes) {
         String titulo = "todoOk";

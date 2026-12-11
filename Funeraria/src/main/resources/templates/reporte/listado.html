@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- HU-13: reporte de morosidad (Contador) -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <div class="panel">
+            <aside th:replace="~{general/fragmentos :: menu('reportes')}"></aside>
+            <main class="contenido">
+                <section th:replace="~{reporte/fragmentos :: pestanas('morosidad')}"></section>
+                <section th:replace="~{reporte/fragmentos :: filtro}"></section>
+                <section th:replace="~{reporte/fragmentos :: listado}"></section>
+            </main>
+        </div>
+
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

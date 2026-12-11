@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de cantones de Costa Rica. Se carga con el script SQL y solo se consulta
+// (selects en cascada de la dirección del fallecido).
 @Getter
 @Setter
 @NoArgsConstructor

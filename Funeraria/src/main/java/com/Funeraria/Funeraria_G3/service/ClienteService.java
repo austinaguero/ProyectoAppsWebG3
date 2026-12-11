@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Lógica de clientes (HU-01 a HU-03). Como el nombre está en Persona, registrar un cliente
+// implica tocar dos tablas; por eso esos métodos van con @Transactional.
 @Service
 @RequiredArgsConstructor
 public class ClienteService {
@@ -23,6 +25,7 @@ public class ClienteService {
     private final PersonaRepository personaRepository;
     private final EstadoRepository estadoRepository;
 
+    // Con activo=true solo trae los que se pueden escoger en contratos y ventas
     @Transactional(readOnly = true)
     public List<Cliente> getClientes(boolean activo) {
         if (activo) { //Sólo activos
@@ -37,6 +40,7 @@ public class ClienteService {
         return clienteRepository.consultaSQL(texto.trim());
     }
 
+    // Búsqueda por cédula; el trim evita fallos por espacios copiados en el formulario
     @Transactional(readOnly = true)
     public Optional<Cliente> getCliente(String cedulaCliente) {
         return clienteRepository.findById(cedulaCliente.trim());
@@ -84,6 +88,7 @@ public class ClienteService {
         clienteRepository.save(actual);
     }
 
+    // Si el estado no existe es que falta correr el script SQL, no un error del usuario
     private Estado getEstadoActivo() {
         return estadoRepository.findByNombreEstado(ACTIVO)
                 .orElseThrow(() -> new IllegalStateException("No existe el estado " + ACTIVO + "."));

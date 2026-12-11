@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- HU-20: mantenimiento de usuarios (igual que usuario/listado.html en Tienda); solo el Administrador -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <div class="panel">
+            <aside th:replace="~{general/fragmentos :: menu('usuarios')}"></aside>
+            <main class="contenido">
+                <section th:replace="~{usuario/fragmentos :: formulario}"></section>
+                <section th:replace="~{usuario/fragmentos :: listado}"></section>
+            </main>
+        </div>
+
+        <section th:replace="~{general/fragmentos :: confirmarEdicion}"></section>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+        <script th:src="@{/js/modulos/usuario.js}"></script>
+    </body>
+</html>

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+// Planes de previsión y su precio.
 @Repository
 public interface PlanPrevisionRepository extends JpaRepository<PlanPrevision, Integer> {
 

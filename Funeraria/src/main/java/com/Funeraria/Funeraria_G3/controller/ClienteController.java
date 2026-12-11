@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+// Pantallas de clientes (/cliente). Solo entra el Encargado de ventas (ver fide_rutas_tb).
+// El controlador valida lo que depende de la pantalla y deja la lógica de negocio en ClienteService.
 @Slf4j
 @Controller
 @RequiredArgsConstructor
@@ -26,6 +28,7 @@ public class ClienteController {
     private final ClienteService clienteService;
     private final MessageSource messageSource;
 
+    // Listado de todos los clientes, activos e inactivos
     @GetMapping("/listado")
     public String listado(Model model) {
         var clientes = clienteService.getClientes(false);

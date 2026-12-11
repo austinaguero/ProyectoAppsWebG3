@@ -3,6 +3,15 @@
     <title>[[#{aplicacion.titulo}]]</title>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <!-- Íconos de la pestaña (static/fav, como en Tienda); /fav/** es ruta pública para que salgan en el login -->
+    <link rel="icon" type="image/x-icon" th:href="@{/fav/favicon.ico}"/>
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/fav/favicon-16x16.png}"/>
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/fav/favicon-32x32.png}"/>
+    <link rel="icon" type="image/png" sizes="96x96" th:href="@{/fav/favicon-96x96.png}"/>
+    <link rel="icon" type="image/png" sizes="256x256" th:href="@{/fav/favicon-256x256.png}"/>
+    <!-- HU-20: token CSRF para las peticiones AJAX (addCart), igual que en Tienda -->
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}"/>
     <link th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" rel="stylesheet"/>
     <link th:href="@{/webjars/font-awesome/css/all.css}" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Quicksand:wght@400;500&display=swap" rel="stylesheet"/>
@@ -33,29 +42,63 @@
     <div class="linea-inferior"></div>
 </header>
 
-<!-- Fragmento #2.1 menú lateral de las pantallas internas (diseño "Menu dash board" del Figma) -->
+<!-- Fragmento #2.1 menú lateral de las pantallas internas (diseño "Menu dash board" del Figma).
+     HU-20: cada opción se muestra solo a los roles que la pueden usar según las historias de usuario -->
 <aside th:fragment="menu(activo)" class="menu-lateral d-print-none">
     <a th:href="@{/}" class="menu-titulo">[[#{aplicacion.titulo}]]</a>
     <nav class="nav flex-column">
         <a th:href="@{/principal}" class="nav-link"
            th:classappend="${activo == 'dashboard'} ? 'activo'"><i class="fa-solid fa-table-cells-large"></i> [[#{menu.dashboard}]]</a>
-        <a th:href="@{/cliente/listado}" class="nav-link"
+        <a th:href="@{/cliente/listado}" class="nav-link" sec:authorize="hasRole('Encargado de ventas')"
            th:classappend="${activo == 'clientes'} ? 'activo'"><i class="fa-solid fa-user"></i> [[#{menu.clientes}]]</a>
-        <a th:href="@{/fallecido/listado}" class="nav-link"
+        <a th:href="@{/fallecido/listado}" class="nav-link" sec:authorize="hasRole('Personal operativo')"
            th:classappend="${activo == 'fallecidos'} ? 'activo'"><i class="fa-regular fa-heart"></i> [[#{menu.fallecidos}]]</a>
-        <a th:href="@{/unidad/consulta}" class="nav-link"
+        <a th:href="@{/unidad/consulta}" class="nav-link" sec:authorize="hasRole('Personal operativo')"
            th:classappend="${activo == 'ubicaciones'} ? 'activo'"><i class="fa-solid fa-location-dot"></i> [[#{menu.ubicaciones}]]</a>
-        <a th:href="@{/pago/listado}" class="nav-link"
+        <a th:href="@{/pago/listado}" class="nav-link" sec:authorize="hasRole('Contador')"
            th:classappend="${activo == 'pagos'} ? 'activo'"><i class="fa-solid fa-money-bill"></i> [[#{menu.pagos}]]</a>
-        <a class="nav-link disabled" href="#"><i class="fa-solid fa-chart-line"></i> [[#{menu.reportes}]]</a>
-        <a th:href="@{/financiamiento/listado}" class="nav-link"
+        <a th:href="@{/reporte/listado}" class="nav-link" sec:authorize="hasRole('Contador')"
+           th:classappend="${activo == 'reportes'} ? 'activo'"><i class="fa-solid fa-chart-line"></i> [[#{menu.reportes}]]</a>
+        <a th:href="@{/reporte/gerencial}" class="nav-link" sec:authorize="hasRole('Administrador') and !hasRole('Contador')"
+           th:classappend="${activo == 'reportes'} ? 'activo'"><i class="fa-solid fa-chart-line"></i> [[#{menu.reportes}]]</a>
+        <a th:href="@{/financiamiento/listado}" class="nav-link" sec:authorize="hasRole('Encargado de ventas')"
            th:classappend="${activo == 'ventas'} ? 'activo'"><i class="fa-solid fa-file-invoice"></i> [[#{menu.ventas}]]</a>
-        <a th:href="@{/servicio/listado}" class="nav-link"
+        <a th:href="@{/venta/listado}" class="nav-link" sec:authorize="hasRole('Encargado de ventas')"
+           th:classappend="${activo == 'facturacion'} ? 'activo'"><i class="fa-solid fa-cart-shopping"></i> [[#{menu.facturacion}]]</a>
+        <a th:href="@{/servicio/listado}" class="nav-link" sec:authorize="hasRole('Personal operativo')"
            th:classappend="${activo == 'servicios'} ? 'activo'"><i class="fa-solid fa-hand-holding-heart"></i> [[#{menu.servicios}]]</a>
-        <a th:href="@{/sepelio/listado}" class="nav-link"
+        <a th:href="@{/sepelio/listado}" class="nav-link" sec:authorize="hasRole('Personal operativo')"
            th:classappend="${activo == 'sepelios'} ? 'activo'"><i class="fa-solid fa-calendar-days"></i> [[#{menu.sepelios}]]</a>
+        <a th:href="@{/inventario/listado}" class="nav-link" sec:authorize="hasRole('Personal operativo')"
+           th:classappend="${activo == 'inventario'} ? 'activo'"><i class="fa-solid fa-boxes-stacked"></i> [[#{menu.inventario}]]</a>
+        <!-- HU-20: administración del sistema, solo el Administrador -->
+        <th:block sec:authorize="hasRole('Administrador')">
+            <span class="menu-seccion">[[#{menu.administracion}]]</span>
+            <a th:href="@{/usuario/listado}" class="nav-link"
+               th:classappend="${activo == 'usuarios'} ? 'activo'"><i class="fa-solid fa-users"></i> [[#{menu.usuarios}]]</a>
+            <a th:href="@{/usuario_rol/mantenimiento}" class="nav-link"
+               th:classappend="${activo == 'permisos'} ? 'activo'"><i class="fa-solid fa-user-shield"></i> [[#{menu.permisos}]]</a>
+            <a th:href="@{/constante/listado}" class="nav-link"
+               th:classappend="${activo == 'constantes'} ? 'activo'"><i class="fa-solid fa-sliders"></i> [[#{menu.constantes}]]</a>
+        </th:block>
     </nav>
     <ul class="navbar-nav mt-auto">
+        <!-- HU-20: usuario conectado y salida (como el menú de Tienda) -->
+        <li class="nav-item" sec:authorize="isAuthenticated()">
+            <!-- Foto del usuario (imagenUsuario, como en Tienda); si no tiene, el ícono de siempre -->
+            <span class="nav-link usuario-conectado">
+                <img th:if="${session.imagenUsuario != null}" th:src="${session.imagenUsuario}" alt=""
+                     class="imagen-usuario-menu"/>
+                <i th:unless="${session.imagenUsuario != null}" class="fa-solid fa-circle-user"></i>
+                [[${session.nombreUsuario}]] (<span sec:authentication="name"></span>)</span>
+        </li>
+        <li class="nav-item" sec:authorize="isAuthenticated()">
+            <form method="post" th:action="@{/logout}">
+                <button class="btn nav-link" type="submit">
+                    <i class="fa-solid fa-right-from-bracket"></i> [[#{menu.salir}]]
+                </button>
+            </form>
+        </li>
         <li class="nav-item dropup">
             <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
                 <i class="fa-solid fa-language"></i> [[#{plantilla.idioma}]]</a>
@@ -73,6 +116,26 @@
 <footer th:fragment="footer" class="pie p-2 d-print-none">
     <p class="text-center small mb-0">[[#{plantilla.derechos}]] &COPY;</p>
 </footer>
+
+<!-- HU-13 criterio 1: alerta destacada de los contratos con cuotas en mora de más de «diasAlerta» días.
+     Por contrato muestra el número, el cliente, los días de atraso de la cuota más antigua y el monto
+     adeudado (cuotas vencidas más su recargo por mora). Se usa en la página principal y en Pagos. -->
+<section th:fragment="alertaMora" th:if="${morosos != null and !morosos.empty}">
+    <div class="alert alerta-mora mt-3 mb-0" role="alert">
+        <h5><i class="fa-solid fa-triangle-exclamation"></i>
+            [[#{mora.alerta.titulo(${#lists.size(morosos)},${diasAlerta})}]]</h5>
+        <ul class="mb-2">
+            <li th:each="f : ${morosos}"
+                th:with="vencidas=${f.cuotas.?[estado.nombreEstado != 'Pagada' and fechaVencimiento.isBefore(#root.hoy)]},
+                         dias=${hoy.toEpochDay() - #lists.sort(vencidas.![fechaVencimiento])[0].toEpochDay()},
+                         adeudado=${#aggregates.sum(vencidas.![monto]) + #aggregates.sum(vencidas.![#conversions.convert(#numbers.formatDecimal(monto * #root.tasaRecargo, 1, 'NONE', 2, 'POINT'), 'java.math.BigDecimal')])}">
+                [[#{mora.alerta.linea(${f.idFinanciamiento},${f.cliente.persona.nombreCompleto},${dias},${#numbers.formatDecimal(adeudado, 1, 'COMMA', 2, 'POINT')})}]]
+            </li>
+        </ul>
+        <a th:href="@{/reporte/listado}" class="alert-link">
+            <i class="fa-solid fa-chart-line"></i> [[#{mora.alerta.verReporte}]]</a>
+    </div>
+</section>
 
 <!-- Fragmentos #4 define una ventana tipo Toast para mostrar mensajes al usuario -->
 <section th:fragment="mostrarToast">

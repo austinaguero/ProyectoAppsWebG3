@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- HU-20: inicio de sesión (igual que login.html en Tienda) -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <div class="row my-5 mx-0">
+            <div class="col-md-6 col-lg-4 offset-md-3 offset-lg-4">
+                <div class="card">
+                    <div class="card-header encabezado-modal text-center">
+                        <h2 class="mb-0">[[#{login.titulo}]]</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" th:action="@{/login}">
+                            <!-- Formulario y campos -->
+                            <div class="row my-3">
+                                <label for="username" class="col-1 my-auto"><i class="fas fa-user-lock"></i></label>
+                                <div class="col-11 my-auto">
+                                    <input class="form-control" id="username" type="text" name="username" required
+                                           autofocus th:placeholder="#{login.usuario}"/>
+                                </div>
+                            </div>
+                            <div class="row my-3">
+                                <label for="password" class="col-1 my-auto"><i class="fas fa-key"></i></label>
+                                <div class="col-11 my-auto">
+                                    <input class="form-control" id="password" type="password" name="password" required
+                                           th:placeholder="#{login.contrasena}"/>
+                                </div>
+                            </div>
+                            <!-- Botones y enlaces -->
+                            <div class="d-flex flex-wrap justify-content-around gap-2 mt-4">
+                                <a th:href="@{/registro/nuevo}" class="btn btn-secondary">
+                                    <i class="fas fa-user-plus"></i> [[#{login.registrarse}]]</a>
+                                <a th:href="@{/registro/recordar}" class="btn btn-secondary">
+                                    <i class="fas fa-envelope"></i> [[#{login.recordar}]]</a>
+                                <button class="btn btn-funeraria" type="submit">
+                                    <i class="fas fa-sign-in-alt"></i> [[#{login.ingresar}]]</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <!-- Manejo de errores y salida -->
+                <div th:if="${param.error != null}" class="alert alert-danger mt-3 text-center" role="alert">
+                    [[#{error.login}]]
+                </div>
+                <div th:if="${param.logout != null}" class="alert alert-success mt-3 text-center" role="alert">
+                    [[#{login.salida}]]
+                </div>
+            </div>
+        </div>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

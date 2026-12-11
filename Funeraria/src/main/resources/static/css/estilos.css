@@ -251,6 +251,23 @@ body {
     background-color: var(--arena);
 }
 
+/* HU-13: alerta destacada de cuotas en mora */
+.alerta-mora {
+    background-color: #fbf3e2;
+    border: 1px solid var(--dorado);
+    border-left: 6px solid var(--dorado);
+    color: #4a3a17;
+}
+
+.alerta-mora h5 {
+    color: var(--dorado);
+    font-weight: 600;
+}
+
+.alerta-mora .alert-link {
+    color: var(--verde-oscuro);
+}
+
 /* HU-11: avance de pago del contrato y detalle de sus cuotas */
 .progress.avance {
     height: 6px;
@@ -301,4 +318,105 @@ body {
     color: var(--verde-oscuro);
     border-bottom-color: var(--dorado);
     font-weight: 500;
+}
+
+/* Factura: al imprimir (o guardar en PDF) solo sale el resumen, sin el menú, el pie ni los botones */
+@media print {
+    body, .panel, .contenido {
+        background-color: #ffffff;
+    }
+
+    .contenido {
+        padding: 0;
+    }
+
+    .factura .card {
+        border: none;
+        box-shadow: none !important;
+        max-width: 100% !important;
+    }
+}
+
+/* HU-18: marca de factura anulada; con borde y texto (sin fondo) para que también salga al imprimir */
+.marca-anulada {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border: 2px solid #b02a37;
+    border-radius: 0.3rem;
+    color: #b02a37;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08rem;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+/* HU-19: pestañas del menú «Reportes» con la paleta de la funeraria */
+.pestanas-reporte .nav-link {
+    color: var(--gris);
+}
+
+.pestanas-reporte .nav-link.active {
+    color: var(--verde-oscuro);
+    border-bottom-color: #ffffff;
+    font-weight: 600;
+}
+
+/* HU-20: título de la sección de administración y usuario conectado en el menú lateral */
+.menu-lateral .menu-seccion {
+    display: block;
+    color: var(--dorado);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.9rem 0.75rem 0.3rem;
+}
+
+.menu-lateral .usuario-conectado {
+    color: var(--gris);
+    font-size: 0.9rem;
+}
+
+/* Fotos de los productos (Firebase Storage) en el inventario, el carrito y el formulario */
+.imagen-producto {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+}
+
+.imagen-producto-grande {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+}
+
+/* Tarjeta de la pantalla para cambiar la cantidad de un producto del carrito */
+.tarjeta-modifica {
+    max-width: 800px;
+}
+
+/* Fotos de los usuarios (Firebase Storage): redondas en el listado, el formulario y el menú */
+.imagen-usuario {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+}
+
+.imagen-usuario-grande {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.imagen-usuario-menu {
+    width: 28px;
+    height: 28px;
+    object-fit: cover;
+    border-radius: 50%;
+    margin-right: 4px;
 }

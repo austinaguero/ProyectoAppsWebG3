@@ -16,6 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Registro de fallecidos (HU-04) con sus datos personales y su domicilio.
 @Service
 @RequiredArgsConstructor
 public class FallecidoService {
@@ -30,6 +31,7 @@ public class FallecidoService {
     private final DistritoRepository distritoRepository;
     private final DireccionRepository direccionRepository;
 
+    // Con activo=true son los que se pueden asociar a un servicio funerario
     @Transactional(readOnly = true)
     public List<Fallecido> getFallecidos(boolean activo) {
         if (activo) { //Sólo activos...
@@ -38,6 +40,7 @@ public class FallecidoService {
         return fallecidoRepository.findAll();
     }
 
+    // Un fallecido por cédula
     @Transactional(readOnly = true)
     public Optional<Fallecido> getFallecido(String cedulaFallecido) {
         return fallecidoRepository.findById(cedulaFallecido.trim());

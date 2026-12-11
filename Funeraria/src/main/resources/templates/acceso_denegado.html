@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- HU-20: página que se muestra cuando el rol del usuario no le permite entrar a una opción -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <header th:replace="~{general/fragmentos :: header}"></header>
+        <div class="row my-5 mx-0">
+            <div class="col-md-6 offset-md-3">
+                <div class="alert alert-danger text-center" role="alert">
+                    <h3><i class="fa-solid fa-ban"></i> [[#{acceso.titulo}]]</h3>
+                    <p class="mb-3">[[#{acceso.texto}]]</p>
+                    <a th:href="@{/principal}" class="btn btn-funeraria">
+                        <i class="fa-solid fa-table-cells-large"></i> [[#{acceso.volver}]]</a>
+                </div>
+            </div>
+        </div>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return Math.round(parseFloat(valor || '0') * 100);
     }
 
+    // De céntimos a texto con separador de miles y dos decimales (1,234.50)
     function formato(cents) {
         return (cents / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     }
@@ -65,6 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Cuotas sin pagar del contrato, en orden de número
         pendientes = Array.from(document.querySelectorAll(
                 '#cuotas' + button.getAttribute('data-financiamiento') + ' tr[data-pendiente="true"]'));
+        // El select de cantidad se arma con tantas opciones como cuotas pendientes tenga el contrato
         cantidad.innerHTML = '';
         for (let i = 1; i <= Math.max(pendientes.length, 1); i++) {
             cantidad.add(new Option(String(i), String(i)));

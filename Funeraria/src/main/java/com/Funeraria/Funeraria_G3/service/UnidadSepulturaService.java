@@ -16,6 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Mantenimiento y consulta de unidades de sepultura (HU-08 y HU-09).
 @Service
 @RequiredArgsConstructor
 public class UnidadSepulturaService {
@@ -32,16 +33,19 @@ public class UnidadSepulturaService {
     private final EstadoRepository estadoRepository;
     private final SepelioRepository sepelioRepository;
 
+    // Cementerios activos para los filtros y el formulario
     @Transactional(readOnly = true)
     public List<Cementerio> getCementerios() {
         return cementerioRepository.findByEstadoNombreEstadoOrderByNombreCementerioAsc(ACTIVO);
     }
 
+    // Tipos de unidad activos
     @Transactional(readOnly = true)
     public List<TipoUnidad> getTiposUnidad() {
         return tipoUnidadRepository.findByEstadoNombreEstado(ACTIVO);
     }
 
+    // Solo Disponible, Reservada y Ocupada (no tiene sentido ofrecer los demás estados)
     @Transactional(readOnly = true)
     public List<Estado> getEstadosUnidad() {
         return estadoRepository.findByNombreEstadoInOrderByIdEstado(ESTADOS_UNIDAD);
@@ -84,6 +88,7 @@ public class UnidadSepulturaService {
         return unidadSepulturaRepository.consultaSQLOtrasOpciones(DISPONIBLE);
     }
 
+    // Cementerio escogido en el filtro, para mostrar su nombre
     @Transactional(readOnly = true)
     public Optional<Cementerio> getCementerio(Integer idCementerio) {
         return cementerioRepository.findById(idCementerio);
@@ -113,6 +118,7 @@ public class UnidadSepulturaService {
         unidadSepulturaRepository.saveAndFlush(unidad);
     }
 
+    // Una unidad con sepelio no se borra; la FK de fide_sepelios_tb lo impide
     @Transactional
     public void delete(Integer idUnidadSepultura) {
         // Verifica si la unidad existe antes de intentar eliminarla

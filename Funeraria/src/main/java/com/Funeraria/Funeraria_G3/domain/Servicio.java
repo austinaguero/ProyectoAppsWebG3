@@ -4,9 +4,12 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
+// Servicio funerario contratado para un fallecido (velación, sepelio, cremación).
+// En la HU-15 se le agregan los productos que consume.
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,4 +43,9 @@ public class Servicio implements Serializable {
     @ManyToOne
     @JoinColumn(name = "id_estado")
     private Estado estado;
+
+    // HU-15: relación de uno a muchos con los productos e insumos que requiere el servicio
+    // Sin "cascade" ni "orphanRemoval" para evitar la propagación de operaciones.
+    @OneToMany(mappedBy = "servicio")
+    private List<ServicioProducto> productos;
 }

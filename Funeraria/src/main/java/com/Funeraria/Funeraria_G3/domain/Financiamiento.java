@@ -1,7 +1,6 @@
 package com.Funeraria.Funeraria_G3.domain;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -37,9 +36,9 @@ public class Financiamiento implements Serializable {
     @Column(precision = 10, scale = 2)
     private BigDecimal montoTotal;
 
+    // El máximo de cuotas es la constante financiamiento.cuotas.max (se valida en FinanciamientoController)
     @NotNull
     @Min(1)
-    @Max(60)
     private Integer cantidadCuotas;
 
     @Column(precision = 10, scale = 2)

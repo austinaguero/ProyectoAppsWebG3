@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de tipos de unidad de sepultura (nicho, bóveda, osario...).
 @Getter
 @Setter
 @NoArgsConstructor

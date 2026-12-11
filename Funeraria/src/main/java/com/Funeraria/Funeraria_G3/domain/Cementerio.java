@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Cementerio donde la funeraria tiene unidades de sepultura (HU-08 y HU-09).
 @Getter
 @Setter
 @NoArgsConstructor

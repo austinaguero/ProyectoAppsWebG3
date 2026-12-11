@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+// Unidades de sepultura (/unidad): mantenimiento y consulta por cementerio y sector (HU-08).
 @Slf4j
 @Controller
 @RequiredArgsConstructor
@@ -98,6 +99,7 @@ public class UnidadSepulturaController {
         return "redirect:/unidad/listado";
     }
 
+    // Una unidad reservada u ocupada por un sepelio no se puede borrar
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idUnidadSepultura, RedirectAttributes redirectAttributes) {
         String titulo = "todoOk";

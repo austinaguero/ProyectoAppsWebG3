@@ -16,7 +16,7 @@
 </section>
 
 <!-- Fragmento #2 botón de acceso para los usuarios -->
-<!-- Temporal: mientras no exista el login, lleva a la página principal -->
+<!-- HU-20: si no ha iniciado sesión lleva al login (luego entra a la página principal) -->
 <section th:fragment="ingreso" class="text-center pb-4">
     <a th:href="@{/principal}" class="btn-ingreso">[[#{inicio.ingreso}]]</a>
 </section>
@@ -26,9 +26,14 @@
     <div class="titulo-pagina">
         <h1>[[#{principal.titulo}]]</h1>
     </div>
+    <!-- HU-13: alerta de cuotas en mora (solo el Contador, HU-20) -->
+    <!-- sec:authorize no solo oculta: si el rol no aplica, Thymeleaf ni siquiera manda ese HTML -->
+    <th:block sec:authorize="hasRole('Contador')">
+        <section th:replace="~{general/fragmentos :: alertaMora}"></section>
+    </th:block>
     <p class="py-3 mb-0">[[#{principal.bienvenida}]]</p>
     <div class="row g-3">
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Encargado de ventas')">
             <a th:href="@{/cliente/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-user"></i> [[#{menu.clientes}]]</h4>
@@ -36,7 +41,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Personal operativo')">
             <a th:href="@{/fallecido/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-regular fa-heart"></i> [[#{menu.fallecidos}]]</h4>
@@ -44,7 +49,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Personal operativo')">
             <a th:href="@{/unidad/consulta}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-location-dot"></i> [[#{menu.ubicaciones}]]</h4>
@@ -52,7 +57,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Personal operativo')">
             <a th:href="@{/servicio/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-hand-holding-heart"></i> [[#{menu.servicios}]]</h4>
@@ -60,7 +65,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Personal operativo')">
             <a th:href="@{/sepelio/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-calendar-days"></i> [[#{menu.sepelios}]]</h4>
@@ -68,7 +73,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Encargado de ventas')">
             <a th:href="@{/financiamiento/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-file-invoice"></i> [[#{menu.ventas}]]</h4>
@@ -76,11 +81,52 @@
                 </div>
             </a>
         </div>
-        <div class="col-sm-6 col-xl-4">
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Contador')">
             <a th:href="@{/pago/listado}" class="card acceso h-100">
                 <div class="card-body">
                     <h4><i class="fa-solid fa-money-bill"></i> [[#{menu.pagos}]]</h4>
                     <p class="mb-0">[[#{principal.pagos}]]</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Contador')">
+            <a th:href="@{/reporte/listado}" class="card acceso h-100">
+                <div class="card-body">
+                    <h4><i class="fa-solid fa-chart-line"></i> [[#{menu.reportes}]]</h4>
+                    <p class="mb-0">[[#{principal.reportes}]]</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Personal operativo')">
+            <a th:href="@{/inventario/listado}" class="card acceso h-100">
+                <div class="card-body">
+                    <h4><i class="fa-solid fa-boxes-stacked"></i> [[#{menu.inventario}]]</h4>
+                    <p class="mb-0">[[#{principal.inventario}]]</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Encargado de ventas')">
+            <a th:href="@{/venta/listado}" class="card acceso h-100">
+                <div class="card-body">
+                    <h4><i class="fa-solid fa-cart-shopping"></i> [[#{menu.facturacion}]]</h4>
+                    <p class="mb-0">[[#{principal.facturacion}]]</p>
+                </div>
+            </a>
+        </div>
+        <!-- HU-19 y HU-20: accesos del Administrador -->
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Administrador')">
+            <a th:href="@{/reporte/gerencial}" class="card acceso h-100">
+                <div class="card-body">
+                    <h4><i class="fa-solid fa-chart-pie"></i> [[#{gerencial.titulo}]]</h4>
+                    <p class="mb-0">[[#{principal.gerencial}]]</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-4" sec:authorize="hasRole('Administrador')">
+            <a th:href="@{/usuario/listado}" class="card acceso h-100">
+                <div class="card-body">
+                    <h4><i class="fa-solid fa-users"></i> [[#{menu.usuarios}]]</h4>
+                    <p class="mb-0">[[#{principal.usuarios}]]</p>
                 </div>
             </a>
         </div>

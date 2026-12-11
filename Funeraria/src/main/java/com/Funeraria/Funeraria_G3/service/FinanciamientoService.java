@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Contratos de planes de previsión (HU-10). Al registrar un contrato se arma también
+// su plan de pagos, que luego usa PagoService.
 @Service
 @RequiredArgsConstructor
 public class FinanciamientoService {
@@ -29,6 +31,7 @@ public class FinanciamientoService {
     private final PlanPrevisionRepository planPrevisionRepository;
     private final EstadoRepository estadoRepository;
 
+    // Los contratos más recientes primero
     @Transactional(readOnly = true)
     public List<Financiamiento> getFinanciamientos() {
         return financiamientoRepository.findAllByOrderByIdFinanciamientoDesc();
@@ -95,6 +98,7 @@ public class FinanciamientoService {
         financiamientoRepository.delete(financiamiento);
     }
 
+    // Busca el estado por nombre; si falta en la tabla se avisa con un mensaje claro
     private Estado getEstado(String nombre) {
         return estadoRepository.findByNombreEstado(nombre)
                 .orElseThrow(() -> new IllegalStateException("No existe el estado " + nombre + "."));

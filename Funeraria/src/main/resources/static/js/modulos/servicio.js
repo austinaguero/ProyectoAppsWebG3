@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const tipo = document.getElementById('servicioTipo');
     const descripcion = document.getElementById('servicioDescripcion');
     const fecha = document.getElementById('servicioFecha');
+    // La plantilla ya trae la fecha de hoy en el input; se guarda para volver a ponerla en un servicio nuevo
     const fechaHoy = fecha.value;
 
     // Agrega al select un fallecido que ya no está activo, para poder editar su servicio
@@ -38,6 +39,25 @@ document.addEventListener('DOMContentLoaded', function () {
             tipo.value = button.getAttribute('data-tipo') || '';
             descripcion.value = button.getAttribute('data-descripcion') || '';
             fecha.value = button.getAttribute('data-fecha') || '';
+        }
+    });
+});
+
+// HU-15: en la orden de servicio la cantidad no puede superar el stock disponible del producto escogido
+document.addEventListener('DOMContentLoaded', function () {
+    const producto = document.getElementById('servicioProducto');
+    const cantidad = document.getElementById('servicioCantidad');
+    if (!producto || !cantidad) {
+        return;
+    }
+    producto.addEventListener('change', function () {
+        const opcion = producto.options[producto.selectedIndex];
+        const stock = opcion ? opcion.getAttribute('data-stock') : null;
+        if (stock) {
+            // Mismo truco que en venta.js: el max sale del stock del producto escogido
+            cantidad.max = stock;
+        } else {
+            cantidad.removeAttribute('max');
         }
     });
 });

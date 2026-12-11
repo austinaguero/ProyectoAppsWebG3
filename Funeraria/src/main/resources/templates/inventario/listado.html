@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- HU-14 a HU-16: inventario. Productos, movimientos y alertas van en la misma página, cada uno en su fragmento -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <div class="panel">
+            <aside th:replace="~{general/fragmentos :: menu('inventario')}"></aside>
+            <main class="contenido">
+                <section th:replace="~{inventario/fragmentos :: formulario}"></section>
+                <section th:replace="~{inventario/fragmentos :: listado}"></section>
+                <section th:replace="~{inventario/fragmentos :: movimientos}"></section>
+                <section th:replace="~{inventario/fragmentos :: alertas}"></section>
+            </main>
+        </div>
+
+        <section th:replace="~{general/fragmentos :: confirmarEliminar(@{/producto/eliminar},'idProducto')}"></section>
+        <section th:replace="~{general/fragmentos :: confirmarEdicion}"></section>
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+
+        <script th:src="@{/js/modulos/inventario.js}"></script>
+        <!-- producto.js maneja el modal de agregar o editar producto (con la imagen de Firebase) -->
+        <script th:src="@{/js/modulos/producto.js}"></script>
+    </body>
+</html>

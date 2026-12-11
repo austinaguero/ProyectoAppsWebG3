@@ -2,6 +2,7 @@ package com.Funeraria.Funeraria_G3.controller;
 
 import com.Funeraria.Funeraria_G3.domain.Financiamiento;
 import com.Funeraria.Funeraria_G3.service.ClienteService;
+import com.Funeraria.Funeraria_G3.service.ConstanteService;
 import com.Funeraria.Funeraria_G3.service.FinanciamientoService;
 import com.Funeraria.Funeraria_G3.service.PlanPrevisionService;
 import jakarta.validation.Valid;
@@ -31,8 +32,10 @@ public class FinanciamientoController {
     private final FinanciamientoService financiamientoService;
     private final ClienteService clienteService;
     private final PlanPrevisionService planPrevisionService;
+    private final ConstanteService constanteService;
     private final MessageSource messageSource;
 
+    // Contratos registrados más los datos del modal: clientes activos, planes vigentes y el máximo de cuotas
     @GetMapping("/listado")
     public String listado(Model model) {
         var financiamientos = financiamientoService.getFinanciamientos();
@@ -40,6 +43,7 @@ public class FinanciamientoController {
         model.addAttribute("totalFinanciamientos", financiamientos.size());
         model.addAttribute("clientes", clienteService.getClientes(true));
         model.addAttribute("planes", planPrevisionService.getPlanes(true));
+        model.addAttribute("cuotasMax", getCuotasMax());
         return "financiamiento/listado";
     }
 
@@ -51,6 +55,7 @@ public class FinanciamientoController {
         model.addAttribute("totalFinanciamientos", financiamientos.size());
         model.addAttribute("clientes", clienteService.getClientes(true));
         model.addAttribute("planes", planPrevisionService.getPlanes(true));
+        model.addAttribute("cuotasMax", getCuotasMax());
         model.addAttribute("buscar", buscar);
         return "financiamiento/listado";
     }
@@ -68,9 +73,12 @@ public class FinanciamientoController {
         String titulo = "todoOk";
         String mensaje = "financiamiento.agregado";
         Object[] datos = null;
-        if (bindingResult.hasErrors() || faltaCliente || faltaPlan || primerVencimiento == null) {
-            titulo = "error"; // Falta el cliente, el plan, el primer vencimiento o las cuotas no están entre 1 y 60
+        int cuotasMax = getCuotasMax();
+        if (bindingResult.hasErrors() || faltaCliente || faltaPlan || primerVencimiento == null
+                || financiamiento.getCantidadCuotas() > cuotasMax) {
+            titulo = "error"; // Falta el cliente, el plan, el primer vencimiento o las cuotas no están entre 1 y el máximo
             mensaje = "financiamiento.error01";
+            datos = new Object[]{cuotasMax};
         } else if (primerVencimiento.isBefore(LocalDate.now())) {
             titulo = "error"; // El primer vencimiento no puede quedar en el pasado
             mensaje = "financiamiento.error05";
@@ -94,6 +102,7 @@ public class FinanciamientoController {
         return "redirect:/financiamiento/listado";
     }
 
+    // Un contrato con pagos no se borra; el servicio lo valida y aquí solo se traduce el error a mensaje
     @PostMapping("/eliminar")
     public String eliminar(@RequestParam Integer idFinanciamiento, RedirectAttributes redirectAttributes) {
         String titulo = "todoOk";
@@ -113,5 +122,10 @@ public class FinanciamientoController {
         }
         redirectAttributes.addFlashAttribute(titulo, messageSource.getMessage(detalle, null, Locale.getDefault()));
         return "redirect:/financiamiento/listado";
+    }
+
+    // HU-10: cantidad máxima de cuotas de un contrato (constante financiamiento.cuotas.max)
+    private int getCuotasMax() {
+        return constanteService.getEntero("financiamiento.cuotas.max", 60);
     }
 }

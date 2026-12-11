@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de provincias (1 a 7). Solo lectura.
 @Getter
 @Setter
 @NoArgsConstructor

@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             const visible = valorPadre !== '' && o.getAttribute(atributo) === valorPadre;
             o.hidden = !visible;
+            // hidden solo no alcanza: algunos navegadores igual dejan escoger la opción, por eso también se deshabilita
             o.disabled = !visible;
         });
     }
@@ -53,6 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Ninguna de las dos fechas puede ser futura
+    // Ojo: toISOString usa UTC, después de las 6 p.m. en Costa Rica ya da la fecha de mañana
     const hoy = new Date().toISOString().substring(0, 10);
     nacimiento.max = hoy;
     fallecimiento.max = hoy;

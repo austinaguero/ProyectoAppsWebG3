@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de distritos; igual que provincia y cantón, solo se consulta.
 @Getter
 @Setter
 @NoArgsConstructor

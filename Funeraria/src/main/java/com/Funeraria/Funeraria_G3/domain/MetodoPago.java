@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de métodos de pago (efectivo, tarjeta, transferencia...) que se escogen al pagar una cuota.
 @Getter
 @Setter
 @NoArgsConstructor

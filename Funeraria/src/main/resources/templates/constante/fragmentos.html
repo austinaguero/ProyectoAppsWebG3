@@ -1,0 +1,114 @@
+<!-- 1 Fragmento con el título y el formulario (modal) para agregar y editar una constante -->
+<section th:fragment="formulario">
+    <div class="titulo-pagina">
+        <h1>[[#{constante.titulo}]]</h1>
+    </div>
+    <div class="py-3">
+        <button type="button"
+                class="btn btn-funeraria"
+                data-bs-toggle="modal"
+                data-bs-target="#constanteModal"
+                data-modo="agregar"
+                th:data-titulo="#{constante.agregar}">
+            <i class="fa-solid fa-plus"></i>
+            [[#{constante.agregar}]]
+        </button>
+    </div>
+    <div class="modal fade" id="constanteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- Si constanteId trae valor es una modificación y se pide confirmación antes de guardar -->
+                <form id="constanteForm"
+                      method="post"
+                      th:action="@{/constante/guardar}"
+                      data-confirmar-edicion="constanteId">
+                    <div class="modal-header encabezado-modal">
+                        <h5 class="modal-title" id="constanteModalTitulo"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Vacío al agregar; constante.js lo llena con el id al editar -->
+                        <input type="hidden" id="constanteId" name="idConstante"/>
+                        <div class="mb-3">
+                            <label for="constanteAtributo">[[#{constante.atributo}]]</label>
+                            <input type="text" id="constanteAtributo" name="atributo" maxlength="25"
+                                   class="form-control" required/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="constanteValor">[[#{constante.valor}]]</label>
+                            <input type="text" id="constanteValor" name="valor" maxlength="150"
+                                   class="form-control" required/>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa-solid fa-xmark"></i> [[#{accion.cerrar}]]
+                        </button>
+                        <button type="submit" class="btn btn-funeraria">
+                            <i class="fa-solid fa-floppy-disk"></i> [[#{accion.guardar}]]
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2 Fragmento con el listado de constantes -->
+<section th:fragment="listado">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{constante.listado}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${constantes != null and !constantes.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>[[#{constante.atributo}]]</th>
+                                    <th>[[#{constante.valor}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${constantes}">
+                                    <td>[[${c.idConstante}]]</td>
+                                    <td>[[${c.atributo}]]</td>
+                                    <td>[[${c.valor}]]</td>
+                                    <td class="text-nowrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#constanteModal"
+                                                data-modo="editar"
+                                                th:data-titulo="#{constante.editar}"
+                                                th:data-id="${c.idConstante}"
+                                                th:data-atributo="${c.atributo}"
+                                                th:data-valor="${c.valor}">
+                                            <i class="fas fa-pencil-alt"></i> [[#{accion.actualizar}]]
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-danger"
+                                                data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                th:data-bs-id="${c.idConstante}"
+                                                th:data-bs-descripcion="${c.atributo}">
+                                            <i class="fa-solid fa-trash"></i> [[#{accion.eliminar}]]
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${constantes == null or constantes.empty}">
+                        <span>[[#{lista.vacia}]]</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <div class="card text-center tarjeta-total mb-3">
+                <div class="card-body"><h3>[[#{constante.total}]]</h3>
+                    <h4 class="fs-2"><i class="fa-solid fa-sliders"></i> [[${totalConstantes}]]</h4>
+                </div></div>
+        </div>
+    </div>
+</section>

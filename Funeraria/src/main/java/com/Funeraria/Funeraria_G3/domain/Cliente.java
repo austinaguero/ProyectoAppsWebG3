@@ -9,6 +9,8 @@ import java.time.LocalDate;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
+// Cliente de la funeraria (HU-01 a HU-03). Los datos personales están en Persona;
+// aquí solo queda lo propio del cliente: fecha de registro, referencia familiar y estado.
 @Getter
 @Setter
 @NoArgsConstructor

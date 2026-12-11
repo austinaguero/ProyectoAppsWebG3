@@ -1,0 +1,328 @@
+<!-- 1 Fragmento con el título y el filtro por días de atraso del reporte de morosidad (HU-13 criterio 2) -->
+<section th:fragment="filtro">
+    <div class="titulo-pagina">
+        <h1>[[#{reporte.titulo}]]</h1>
+    </div>
+    <!-- Igual que la consulta SQL de Tienda (POST a /consultaSQL) -->
+    <form method="post" th:action="@{/reporte/consultaSQL}" class="row g-2 align-items-end py-3">
+        <div class="col-auto">
+            <label for="reporteDias">[[#{reporte.dias}]]</label>
+            <input type="number" id="reporteDias" name="dias" min="0" class="form-control" required
+                   th:value="${dias}"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-funeraria">
+                <i class="fa-solid fa-filter"></i> [[#{reporte.filtrar}]]
+            </button>
+        </div>
+        <div class="col-12">
+            <small class="text-muted">[[#{reporte.ayuda}]]</small>
+        </div>
+    </form>
+</section>
+
+<!-- 2 Fragmento con la lista detallada de contratos con cuotas en mora: monto total adeudado y
+     contacto del cliente. El monto adeudado son las cuotas vencidas más su recargo por mora. -->
+<section th:fragment="listado">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{reporte.listado(${dias})}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${morosos != null and !morosos.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{financiamiento.numero}]]</th>
+                                    <th>[[#{financiamiento.cliente}]]</th>
+                                    <th>[[#{reporte.contacto}]]</th>
+                                    <th>[[#{reporte.cuotasVencidas}]]</th>
+                                    <th>[[#{reporte.diasAtraso}]]</th>
+                                    <th>[[#{reporte.montoAdeudado}]]</th>
+                                    <th>[[#{financiamiento.saldo}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="f : ${morosos}"
+                                    th:with="vencidas=${f.cuotas.?[estado.nombreEstado != 'Pagada' and fechaVencimiento.isBefore(#root.hoy)]},
+                                             diasAtraso=${hoy.toEpochDay() - #lists.sort(vencidas.![fechaVencimiento])[0].toEpochDay()},
+                                             adeudado=${#aggregates.sum(vencidas.![monto]) + #aggregates.sum(vencidas.![#conversions.convert(#numbers.formatDecimal(monto * #root.tasaRecargo, 1, 'NONE', 2, 'POINT'), 'java.math.BigDecimal')])},
+                                             persona=${f.cliente.persona}">
+                                    <td>[[${f.idFinanciamiento}]]<br/>
+                                        <small class="text-muted">[[${f.plan.nombrePlan}]]</small></td>
+                                    <td>[[${persona.nombreCompleto}]]<br/>
+                                        <small class="text-muted">[[${f.cliente.cedulaCliente}]]</small></td>
+                                    <!-- Información de contacto del cliente -->
+                                    <td>
+                                        <small th:each="t : ${persona.telefonos}" class="d-block">
+                                            <i class="fa-solid fa-phone"></i> [[${t.numTelefono}]]</small>
+                                        <small th:each="c : ${persona.correos}" class="d-block">
+                                            <i class="fa-solid fa-envelope"></i> [[${c.nombreCorreo}]]</small>
+                                        <small th:if="${#lists.isEmpty(persona.telefonos) and #lists.isEmpty(persona.correos)}"
+                                               class="text-muted">[[#{reporte.sinContacto}]]</small>
+                                    </td>
+                                    <td>[[${#lists.size(vencidas)}]]</td>
+                                    <td><span class="badge estado mora">[[#{reporte.diasValor(${diasAtraso})}]]</span></td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(adeudado, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(f.saldoPendiente, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td class="text-nowrap">
+                                        <!-- Abre el estado de cuenta del contrato en Pagos -->
+                                        <form method="post" th:action="@{/pago/consultaSQL}" class="d-inline">
+                                            <input type="hidden" name="buscar" th:value="${f.idFinanciamiento}"/>
+                                            <button type="submit" class="btn btn-sm btn-funeraria">
+                                                <i class="fa-solid fa-money-bill"></i> [[#{financiamiento.verCuotas}]]
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${morosos == null or morosos.empty}">
+                        <span>[[#{reporte.sinResultados(${dias})}]]</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <div class="card text-center tarjeta-total mb-3">
+                <div class="card-body"><h3>[[#{reporte.total}]]</h3>
+                    <h4 class="fs-2"><i class="fa-solid fa-triangle-exclamation"></i> [[${totalMorosos}]]</h4>
+                </div></div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Fragmento con las pestañas del menú «Reportes»: morosidad (HU-13) y reportes gerenciales (HU-19) -->
+<section th:fragment="pestanas(activa)" class="d-print-none">
+    <ul class="nav nav-tabs pestanas-reporte mb-3">
+        <li class="nav-item" sec:authorize="hasRole('Contador')">
+            <a class="nav-link" th:classappend="${activa == 'morosidad'} ? 'active'" th:href="@{/reporte/listado}">
+                <i class="fa-solid fa-triangle-exclamation"></i> [[#{reporte.titulo}]]</a>
+        </li>
+        <li class="nav-item" sec:authorize="hasRole('Administrador')">
+            <a class="nav-link" th:classappend="${activa == 'gerencial'} ? 'active'" th:href="@{/reporte/gerencial}">
+                <i class="fa-solid fa-chart-line"></i> [[#{gerencial.titulo}]]</a>
+        </li>
+    </ul>
+</section>
+
+<!-- 4 Fragmento (HU-19) con el título y el filtro de los reportes gerenciales: tipo de reporte y rango de fechas -->
+<section th:fragment="filtroGerencial">
+    <div class="titulo-pagina">
+        <h1>[[#{gerencial.titulo}]]</h1>
+    </div>
+    <!-- Igual que la consulta SQL de Tienda (POST a /consultaSQL...) -->
+    <form method="post" th:action="@{/reporte/consultaSQLGerencial}" class="row g-2 align-items-end py-3 d-print-none">
+        <div class="col-md-4">
+            <label for="gerencialTipo">[[#{gerencial.tipo}]]</label>
+            <select id="gerencialTipo" name="tipo" class="form-select" required>
+                <option value="">[[#{sepelio.seleccione}]]</option>
+                <option th:each="t : ${tipos}" th:value="${t}" th:selected="${t == tipo}">[[#{${'gerencial.tipo.' + t}}]]</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="gerencialDesde">[[#{gerencial.desde}]]</label>
+            <input type="date" id="gerencialDesde" name="desde" class="form-control" required
+                   th:value="${desde != null ? #temporals.format(desde, 'yyyy-MM-dd') : ''}"/>
+        </div>
+        <div class="col-md-3">
+            <label for="gerencialHasta">[[#{gerencial.hasta}]]</label>
+            <input type="date" id="gerencialHasta" name="hasta" class="form-control" required
+                   th:value="${hasta != null ? #temporals.format(hasta, 'yyyy-MM-dd') : ''}"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-funeraria">
+                <i class="fa-solid fa-chart-column"></i> [[#{gerencial.generar}]]
+            </button>
+        </div>
+    </form>
+</section>
+
+<!-- 5 Fragmento (HU-19) con el reporte consolidado y sus totales (criterio 1) o el aviso de que no hay
+     información para los criterios elegidos (criterio 2) -->
+<section th:fragment="resultadoGerencial" th:if="${hayDatos != null}">
+    <!-- Criterio 2: no hay registros para el tipo de reporte y el rango de fechas -->
+    <div class="card" th:if="${!hayDatos}">
+        <div class="card-body text-center p-4">
+            <i class="fa-solid fa-circle-info"></i> [[#{gerencial.sinDatos}]]
+        </div>
+    </div>
+
+    <div th:if="${hayDatos}" class="reporte-gerencial">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">[[#{${'gerencial.tipo.' + tipo}}]]
+                <small class="text-muted">[[#{gerencial.periodo(${#temporals.format(desde, 'dd/MM/yyyy')},${#temporals.format(hasta, 'dd/MM/yyyy')})}]]</small></h4>
+            <button type="button" onclick="window.print()" class="btn btn-funeraria d-print-none">
+                <i class="fa-solid fa-print"></i> [[#{factura.imprimir}]]
+            </button>
+        </div>
+
+        <!-- ===== Ingresos: ventas facturadas y cuotas cobradas ===== -->
+        <th:block th:if="${tipo == 'ingresos'}">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.ventas}]] ([[${#lists.size(facturas)}]])</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalVentas, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.cuotas}]] ([[${#lists.size(pagos)}]])</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalCuotas, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.totalIngresos}]]</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalIngresos, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+            </div>
+            <div class="card mb-3" th:if="${!facturas.empty}">
+                <div class="card-header"><h5 class="mb-0">[[#{gerencial.ventas}]]</h5></div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{factura.numero}]]</th><th>[[#{factura.fecha}]]</th><th>[[#{financiamiento.cliente}]]</th><th class="text-end">[[#{venta.total}]]</th></tr></thead>
+                        <tbody>
+                            <tr th:each="f : ${facturas}">
+                                <td>[[${f.idFactura}]]</td>
+                                <td>[[${#temporals.format(f.fechaEmision, 'dd/MM/yyyy')}]]</td>
+                                <td>[[${f.cliente.persona.nombreCompleto}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(f.montoTotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!pagos.empty}">
+                <div class="card-header"><h5 class="mb-0">[[#{gerencial.cuotas}]]</h5></div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{pago.recibo}]]</th><th>[[#{factura.fecha}]]</th><th>[[#{financiamiento.numero}]]</th><th>[[#{financiamiento.cliente}]]</th><th class="text-end">[[#{pago.monto}]]</th></tr></thead>
+                        <tbody>
+                            <tr th:each="p : ${pagos}">
+                                <td>[[${p.numComprobante}]]</td>
+                                <td>[[${#temporals.format(p.fechaPago, 'dd/MM/yyyy')}]]</td>
+                                <td>[[${p.cuota.financiamiento.idFinanciamiento}]] · [[#{pago.cuota(${p.cuota.numeroCuota})}]]</td>
+                                <td>[[${p.cuota.financiamiento.cliente.persona.nombreCompleto}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(p.montoPagado, 1, 'COMMA', 2, 'POINT')}]]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ===== Financiamientos en mora: cuotas sin pagar que vencieron en el período ===== -->
+        <th:block th:if="${tipo == 'mora'}">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.contratosMora}]]</h5><h4>[[${#lists.size(contratos)}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.montoVencido}]]</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalVencido, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.saldoPendiente}]]</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalSaldo, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{financiamiento.numero}]]</th><th>[[#{financiamiento.cliente}]]</th><th>[[#{financiamiento.plan}]]</th>
+                            <th>[[#{reporte.cuotasVencidas}]]</th><th class="text-end">[[#{gerencial.montoVencido}]]</th><th class="text-end">[[#{financiamiento.saldo}]]</th></tr></thead>
+                        <tbody>
+                            <tr th:each="f : ${contratos}"
+                                th:with="vencidas=${f.cuotas.?[estado.nombreEstado != 'Pagada' and fechaVencimiento.isBefore(#root.hoy) and !fechaVencimiento.isBefore(#root.desde) and !fechaVencimiento.isAfter(#root.hasta)]}">
+                                <td>[[${f.idFinanciamiento}]]</td>
+                                <td>[[${f.cliente.persona.nombreCompleto}]]</td>
+                                <td>[[${f.plan.nombrePlan}]]</td>
+                                <td>[[${#lists.size(vencidas)}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(#aggregates.sum(vencidas.![monto]), 1, 'COMMA', 2, 'POINT')}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(f.saldoPendiente, 1, 'COMMA', 2, 'POINT')}]]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ===== Ocupación de cementerios: porcentaje de unidades ocupadas o reservadas ===== -->
+        <th:block th:if="${tipo == 'ocupacion'}"
+                  th:with="ocupadasTotal=${unidades.?[estado.nombreEstado == 'Ocupada' or estado.nombreEstado == 'Reservada']}">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.ocupacionTotal}]]</h5>
+                    <h4>[[${#lists.isEmpty(unidades) ? '0.0' : #numbers.formatDecimal(#lists.size(ocupadasTotal) * 100.0 / #lists.size(unidades), 1, 1)}]] %</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.unidadesOcupadas}]]</h5>
+                    <h4>[[${#lists.size(ocupadasTotal)}]] / [[${#lists.size(unidades)}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.sepeliosPeriodo}]]</h5><h4>[[${#lists.size(sepelios)}]]</h4></div></div></div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{gerencial.cementerio}]]</th><th>[[#{gerencial.unidades}]]</th><th>[[#{gerencial.unidadesOcupadas}]]</th>
+                            <th>[[#{gerencial.porcentaje}]]</th><th>[[#{gerencial.sepeliosPeriodo}]]</th></tr></thead>
+                        <tbody>
+                            <tr th:each="c : ${cementerios}"
+                                th:with="delCementerio=${unidades.?[cementerio.idCementerio == #root.c.idCementerio]},
+                                         ocupadas=${delCementerio.?[estado.nombreEstado == 'Ocupada' or estado.nombreEstado == 'Reservada']},
+                                         porcentaje=${#lists.isEmpty(delCementerio) ? 0 : #lists.size(ocupadas) * 100.0 / #lists.size(delCementerio)}">
+                                <td>[[${c.nombreCementerio}]]</td>
+                                <td>[[${#lists.size(delCementerio)}]]</td>
+                                <td>[[${#lists.size(ocupadas)}]]</td>
+                                <td style="min-width: 160px;">[[${#numbers.formatDecimal(porcentaje, 1, 1)}]] %
+                                    <div class="progress avance mt-1"><div class="progress-bar" th:style="${'width: ' + porcentaje + '%'}"></div></div></td>
+                                <td>[[${#lists.size(sepelios.?[unidadSepultura.cementerio.idCementerio == #root.c.idCementerio])}]]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ===== Planes activos: contratos activos que iniciaron en el período ===== -->
+        <th:block th:if="${tipo == 'planes'}">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.planesActivos}]]</h5><h4>[[${#lists.size(contratos)}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.montoContratado}]]</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalContratado, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+                <div class="col-md-4"><div class="card text-center tarjeta-total h-100"><div class="card-body">
+                    <h5>[[#{gerencial.saldoPendiente}]]</h5>
+                    <h4>₡[[${#numbers.formatDecimal(totalSaldo, 1, 'COMMA', 2, 'POINT')}]]</h4></div></div></div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">[[#{gerencial.porPlan}]]</h5></div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{financiamiento.plan}]]</th><th>[[#{gerencial.contratos}]]</th><th class="text-end">[[#{gerencial.montoContratado}]]</th></tr></thead>
+                        <tbody>
+                            <th:block th:each="pl : ${planes}" th:with="delPlan=${contratos.?[plan.idPlan == #root.pl.idPlan]}">
+                                <tr th:unless="${#lists.isEmpty(delPlan)}">
+                                    <td>[[${pl.nombrePlan}]]</td>
+                                    <td>[[${#lists.size(delPlan)}]]</td>
+                                    <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(#aggregates.sum(delPlan.![montoTotal]), 1, 'COMMA', 2, 'POINT')}]]</td>
+                                </tr>
+                            </th:block>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0">[[#{gerencial.detalleContratos}]]</h5></div>
+                <div class="card-body table-responsive">
+                    <table class="table table-sm tabla-funeraria align-middle">
+                        <thead><tr><th>[[#{financiamiento.numero}]]</th><th>[[#{financiamiento.fechaInicio}]]</th><th>[[#{financiamiento.cliente}]]</th>
+                            <th>[[#{financiamiento.plan}]]</th><th class="text-end">[[#{financiamiento.montoTotal}]]</th><th class="text-end">[[#{financiamiento.saldo}]]</th></tr></thead>
+                        <tbody>
+                            <tr th:each="f : ${contratos}">
+                                <td>[[${f.idFinanciamiento}]]</td>
+                                <td>[[${#temporals.format(f.fechaInicio, 'dd/MM/yyyy')}]]</td>
+                                <td>[[${f.cliente.persona.nombreCompleto}]]</td>
+                                <td>[[${f.plan.nombrePlan}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(f.montoTotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(f.saldoPendiente, 1, 'COMMA', 2, 'POINT')}]]</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</section>

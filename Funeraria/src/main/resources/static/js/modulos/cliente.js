@@ -14,6 +14,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const referencia = document.getElementById('clienteReferencia');
 
     modal.addEventListener('show.bs.modal', function (event) {
+        // El botón que abrió el modal (Agregar o Editar). Los datos del cliente vienen en sus atributos data-*,
+        // así no hay que hacer otra petición al servidor para llenar el formulario
         const button = event.relatedTarget;
         if (!button) {
             return;

@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import lombok.*;
 
+// Espacio físico dentro de un cementerio (sector, bloque y número). Su estado indica
+// si está Disponible, Reservada para un sepelio u Ocupada.
 @Getter
 @Setter
 @NoArgsConstructor

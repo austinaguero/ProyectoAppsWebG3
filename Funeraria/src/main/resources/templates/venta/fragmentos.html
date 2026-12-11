@@ -1,0 +1,432 @@
+<!-- 1 Fragmento con el título, el botón de nueva venta y el buscador del historial de ventas (HU-17) -->
+<section th:fragment="busqueda">
+    <div class="titulo-pagina">
+        <h1>[[#{venta.titulo}]]</h1>
+    </div>
+    <div class="py-3">
+        <a th:href="@{/venta/carrito}" class="btn btn-funeraria">
+            <i class="fa-solid fa-cart-plus"></i> [[#{venta.nueva}]]
+        </a>
+    </div>
+    <!-- Igual que la consulta SQL de Tienda (POST a /consultaSQL) -->
+    <form method="post" th:action="@{/venta/consultaSQL}" class="row g-2 mb-3">
+        <div class="col-md-6">
+            <input type="text" name="buscar" class="form-control" required
+                   th:value="${buscar}" th:placeholder="#{venta.buscarTexto}"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-funeraria">
+                <i class="fa-solid fa-magnifying-glass"></i> [[#{cliente.buscar}]]
+            </button>
+            <a th:href="@{/venta/listado}" class="btn btn-secondary">
+                <i class="fa-solid fa-eraser"></i> [[#{cliente.limpiar}]]
+            </a>
+        </div>
+    </form>
+</section>
+
+<!-- 2 Fragmento con el historial de ventas; «Ver detalle» despliega los productos de cada venta -->
+<section th:fragment="listado">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{venta.listado}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${ventas != null and !ventas.empty}">
+                        <table class="table tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{venta.numero}]]</th>
+                                    <th>[[#{venta.fecha}]]</th>
+                                    <th>[[#{financiamiento.cliente}]]</th>
+                                    <th>[[#{venta.vendedor}]]</th>
+                                    <th>[[#{venta.total}]]</th>
+                                    <th>[[#{sepelio.estado}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody th:each="v : ${ventas}">
+                                <tr>
+                                    <td>[[${v.idVenta}]]</td>
+                                    <td>[[${#temporals.format(v.fechaVenta, 'dd/MM/yyyy')}]]</td>
+                                    <td>[[${v.cliente.persona.nombreCompleto}]]<br/>
+                                        <small class="text-muted">[[${v.cliente.cedulaCliente}]]</small></td>
+                                    <td>[[${v.usuario.persona.nombreCompleto}]]</td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(v.totalVenta, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td>
+                                        <span th:if="${v.estado.nombreEstado == 'Anulada'}" class="badge estado mora">[[#{factura.marcaAnulada}]]</span>
+                                        <span th:unless="${v.estado.nombreEstado == 'Anulada'}" class="badge estado">[[${v.estado.nombreEstado}]]</span>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <!-- Consulta e impresión de la factura de la venta -->
+                                        <a th:if="${!#lists.isEmpty(v.facturas)}"
+                                           th:href="@{/venta/factura/{id}(id=${v.facturas[0].idFactura})}" class="btn btn-sm btn-funeraria">
+                                            <i class="fa-solid fa-file-invoice"></i> [[#{factura.ver(${v.facturas[0].idFactura})}]]
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-secondary"
+                                                data-bs-toggle="collapse" th:data-bs-target="${'#venta' + v.idVenta}">
+                                            <i class="fa-solid fa-list"></i> [[#{venta.verDetalle}]]
+                                        </button>
+                                    </td>
+                                </tr>
+                                <!-- Detalle de la venta: producto, cantidad, precio unitario y subtotal -->
+                                <tr class="collapse detalle-cuotas" th:id="${'venta' + v.idVenta}">
+                                    <td colspan="7">
+                                        <table class="table table-sm mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>[[#{inventario.producto}]]</th>
+                                                    <th>[[#{inventario.cantidad}]]</th>
+                                                    <th>[[#{inventario.precio}]]</th>
+                                                    <th>[[#{servicio.subtotal}]]</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="d : ${v.detalles}">
+                                                    <td>[[${d.producto.nombreProducto}]]</td>
+                                                    <td>[[${d.cantidad}]]</td>
+                                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(d.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(d.subtotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2"
+                         th:if="${(ventas == null or ventas.empty) and buscar != null and !buscar.isBlank()}">
+                        <span>[[#{cliente.sinResultados}]]</span></div>
+                    <div class="text-center p-2"
+                         th:if="${(ventas == null or ventas.empty) and (buscar == null or buscar.isBlank())}">
+                        <span>[[#{lista.vacia}]]</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <div class="card text-center tarjeta-total mb-3">
+                <div class="card-body"><h3>[[#{venta.totalVentas}]]</h3>
+                    <h4 class="fs-2"><i class="fa-solid fa-cart-shopping"></i> [[${totalVentas}]]</h4>
+                </div></div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Fragmento con el carrito de la nueva venta (HU-17), como el carrito de compras de Tienda.
+     Agregar un producto se hace con AJAX (addCart en rutinas.js) y solo se refresca #resultBlock -->
+<section th:fragment="carrito">
+    <div class="titulo-pagina">
+        <h1>[[#{venta.nueva}]]</h1>
+    </div>
+    <div class="py-3">
+        <a th:href="@{/venta/listado}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> [[#{venta.volver}]]
+        </a>
+    </div>
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{venta.carrito}]]</h4></div>
+                <div class="card-body">
+                    <!-- Agregar un producto con su cantidad (no puede superar las existencias) -->
+                    <form th:action="@{/venta/carrito/agregar}" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label for="ventaProducto">[[#{inventario.producto}]]</label>
+                            <select id="ventaProducto" name="idProducto" class="form-select" required>
+                                <option value="">[[#{sepelio.seleccione}]]</option>
+                                <option th:each="p : ${productosActivos}" th:value="${p.idProducto}"
+                                        th:disabled="${p.stockActual <= 0}" th:data-stock="${p.stockActual}">
+                                    [[${p.nombreProducto}]] · ₡[[${#numbers.formatDecimal(p.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]
+                                    ([[#{inventario.stockTexto(${p.stockActual})}]])
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="ventaCantidad">[[#{inventario.cantidad}]]</label>
+                            <input type="number" id="ventaCantidad" name="cantidad" min="1" step="1" class="form-control" required/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" class="btn btn-funeraria" onclick="addCart(this.form)">
+                                <i class="fa-solid fa-cart-plus"></i> [[#{venta.agregar}]]
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Bloque que reemplaza addCart con la respuesta del servidor -->
+    <div id="resultBlock">
+        <div th:replace="~{venta/fragmentos :: itemsCarrito}"></div>
+    </div>
+</section>
+
+<!-- 4 Fragmento con los productos del carrito, el total y la confirmación de la venta (cliente y vendedor).
+     Es lo que devuelve /venta/carrito/agregar, igual que el fragmento verCarrito de Tienda -->
+<div th:fragment="itemsCarrito" class="row">
+    <div class="col-xl-9 mb-3">
+        <div class="alert alert-danger" th:if="${errorMensaje != null}">
+            <i class="fa-solid fa-triangle-exclamation"></i> [[${errorMensaje}]]</div>
+        <div class="alert alert-success" th:if="${errorMensaje == null and mensajeCarrito != null}">
+            <i class="fa-solid fa-check"></i> [[${mensajeCarrito}]]</div>
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive" th:if="${carritoItems != null and !carritoItems.empty}">
+                    <table class="table table-hover tabla-funeraria align-middle">
+                        <thead>
+                            <tr>
+                                <th>[[#{inventario.producto}]]</th>
+                                <th>[[#{inventario.cantidad}]]</th>
+                                <th>[[#{inventario.precio}]]</th>
+                                <th>[[#{servicio.subtotal}]]</th>
+                                <th>[[#{inventario.stock}]]</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${carritoItems}">
+                                <td>
+                                    <!-- Foto del producto (Firebase Storage) -->
+                                    <img th:if="${item.producto.rutaImagen != null}" th:src="${item.producto.rutaImagen}"
+                                         th:alt="${item.producto.nombreProducto}" class="imagen-producto me-2"/>
+                                    [[${item.producto.nombreProducto}]]</td>
+                                <td>[[${item.cantidad}]]</td>
+                                <td class="text-nowrap">₡[[${#numbers.formatDecimal(item.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                <td class="text-nowrap">₡[[${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                <td>[[${item.producto.stockActual}]]
+                                    <span th:if="${item.cantidad > item.producto.stockActual}"
+                                          class="badge estado mora">[[#{servicio.stockInsuficiente}]]</span></td>
+                                <td class="text-nowrap">
+                                    <!-- Cambiar la cantidad en su propia pantalla, como «modificar» en el carrito de Tienda -->
+                                    <a th:href="@{/venta/carrito/modificar/{id}(id=${item.producto.idProducto})}"
+                                       class="btn btn-sm btn-warning">
+                                        <i class="fa-solid fa-pencil"></i> [[#{accion.actualizar}]]
+                                    </a>
+                                    <!-- Igual que en el carrito de Tienda: POST a /eliminar/{idProducto} -->
+                                    <form th:action="@{/venta/carrito/eliminar/{id}(id=${item.producto.idProducto})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="fa-solid fa-trash"></i> [[#{accion.eliminar}]]
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center p-2" th:if="${carritoItems == null or carritoItems.empty}">
+                    <span>[[#{venta.carritoVacio}]]</span></div>
+            </div>
+        </div>
+    </div>
+    <!-- Total y confirmación de la venta: cliente y vendedor -->
+    <div class="col-xl-3">
+        <div class="card text-center tarjeta-total mb-3">
+            <div class="card-body"><h3>[[#{venta.total}]]</h3>
+                <h4 class="fs-3">₡[[${#numbers.formatDecimal(totalCarrito, 1, 'COMMA', 2, 'POINT')}]]</h4>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body">
+                <form method="post" th:action="@{/venta/confirmar}">
+                    <div class="mb-3">
+                        <label for="ventaCliente">[[#{financiamiento.cliente}]]</label>
+                        <select id="ventaCliente" name="cedulaCliente" class="form-select" required>
+                            <option value="">[[#{sepelio.seleccione}]]</option>
+                            <option th:each="c : ${clientes}" th:value="${c.cedulaCliente}">
+                                [[${c.persona.nombreCompleto}]] ([[${c.cedulaCliente}]])
+                            </option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="ventaVendedor">[[#{venta.vendedor}]]</label>
+                        <!-- HU-20: el vendedor es el usuario conectado -->
+                        <input type="text" id="ventaVendedor" class="form-control" readonly
+                               th:value="${session.nombreUsuario}"/>
+                    </div>
+                    <button type="submit" class="btn btn-funeraria w-100"
+                            th:disabled="${carritoItems == null or carritoItems.empty}">
+                        <i class="fa-solid fa-check"></i> [[#{venta.confirmar}]]
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 5 Fragmento con el resumen de la factura, igual que detalleFactura en Tienda: se imprime o se guarda
+     en PDF con el botón Imprimir (window.print); los botones y el menú no salen en la impresión -->
+<section th:fragment="detalleFactura" class="factura">
+    <div class="card shadow-sm mx-auto" style="max-width: 900px;">
+        <div class="card-header encabezado-modal">
+            <h3 class="mb-0">[[#{factura.titulo(${factura.idFactura})}]]
+                <!-- HU-18: una factura anulada conserva su número y se marca como anulada (también al imprimir) -->
+                <span th:if="${factura.estado.nombreEstado == 'Anulada'}" class="marca-anulada ms-2">[[#{factura.marcaAnulada}]]</span>
+            </h3>
+            <p th:if="${mensaje}" th:text="${mensaje}" class="mb-0 d-print-none"></p>
+        </div>
+        <div class="card-body">
+            <!-- Datos de la funeraria (constantes empresa.*, se cambian en Administración > Constantes) -->
+            <div class="text-center mb-3 border-bottom pb-3" th:if="${empresa != null and !#strings.isEmpty(empresa.nombre)}">
+                <h4 class="mb-1">[[${empresa.nombre}]]</h4>
+                <p class="mb-0 small">
+                    <span th:unless="${#strings.isEmpty(empresa.cedula)}">[[#{factura.cedulaJuridica}]]: [[${empresa.cedula}]]</span>
+                    <span th:unless="${#strings.isEmpty(empresa.telefono)}"> · [[#{factura.telefono}]]: [[${empresa.telefono}]]</span>
+                    <span th:unless="${#strings.isEmpty(empresa.correo)}"> · [[${empresa.correo}]]</span>
+                </p>
+                <p class="mb-0 small" th:unless="${#strings.isEmpty(empresa.direccion)}">[[${empresa.direccion}]]</p>
+            </div>
+            <div class="row mb-4 border-bottom pb-3">
+                <div class="col-md-6">
+                    <h5>[[#{factura.detalles}]]</h5>
+                    <p class="mb-1"><strong>[[#{factura.numero}]]:</strong> [[${factura.idFactura}]]</p>
+                    <p class="mb-1"><strong>[[#{factura.fecha}]]:</strong> [[${#temporals.format(factura.fechaEmision, 'dd/MM/yyyy')}]]</p>
+                    <p class="mb-1"><strong>[[#{factura.venta}]]:</strong> [[${factura.venta.idVenta}]]</p>
+                    <p class="mb-1"><strong>[[#{venta.vendedor}]]:</strong> [[${factura.venta.usuario.persona.nombreCompleto}]]</p>
+                    <p class="mb-1"><strong>[[#{sepelio.estado}]]:</strong> [[${factura.estado.nombreEstado}]]</p>
+                </div>
+                <div class="col-md-6">
+                    <h5>[[#{factura.cliente}]]</h5>
+                    <p class="mb-1"><strong>[[#{cliente.nombreCompleto}]]:</strong> [[${factura.cliente.persona.nombreCompleto}]]</p>
+                    <p class="mb-1"><strong>[[#{cliente.cedula}]]:</strong> [[${factura.cliente.cedulaCliente}]]</p>
+                    <p class="mb-1" th:each="t : ${factura.cliente.persona.telefonos}">
+                        <strong>[[#{factura.telefono}]]:</strong> [[${t.numTelefono}]]</p>
+                    <p class="mb-1" th:each="c : ${factura.cliente.persona.correos}">
+                        <strong>[[#{factura.correo}]]:</strong> [[${c.nombreCorreo}]]</p>
+                </div>
+            </div>
+
+            <h5>[[#{factura.productos}]]</h5>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>[[#{inventario.producto}]]</th>
+                            <th class="text-center">[[#{inventario.cantidad}]]</th>
+                            <th class="text-end">[[#{inventario.precio}]]</th>
+                            <th class="text-end">[[#{servicio.subtotal}]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="d : ${factura.venta.detalles}">
+                            <td>[[${d.producto.nombreProducto}]]</td>
+                            <td class="text-center">[[${d.cantidad}]]</td>
+                            <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(d.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</td>
+                            <td class="text-end text-nowrap">₡[[${#numbers.formatDecimal(d.subtotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>[[#{factura.total}]]:</strong></td>
+                            <td class="text-end text-nowrap"><strong class="h5">₡[[${#numbers.formatDecimal(factura.montoTotal, 1, 'COMMA', 2, 'POINT')}]]</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="text-center">
+                <a th:href="@{/venta/listado}" class="btn btn-secondary btn-lg d-print-none">
+                    <i class="fa-solid fa-arrow-left"></i> [[#{factura.regresar}]]
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-funeraria btn-lg d-print-none">
+                    <i class="fa-solid fa-print"></i> [[#{factura.imprimir}]]
+                </button>
+                <!-- HU-18 criterio 2: la factura no se edita ni se elimina, solo se anula (con confirmación) -->
+                <button type="button" th:if="${factura.estado.nombreEstado != 'Anulada'}"
+                        class="btn btn-danger btn-lg d-print-none"
+                        data-bs-toggle="modal" data-bs-target="#anularModal">
+                    <i class="fa-solid fa-ban"></i> [[#{factura.anular}]]
+                </button>
+            </div>
+            <p class="text-muted small text-center mt-3 d-print-none" th:if="${factura.estado.nombreEstado != 'Anulada'}">
+                [[#{factura.ayudaAnular}]]</p>
+        </div>
+    </div>
+</section>
+
+<!-- 6 Fragmento (HU-18) con la ventana de confirmación para anular una factura -->
+<section th:fragment="confirmarAnulacion">
+    <div class="modal fade" id="anularModal" tabindex="-1" aria-labelledby="anularLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/venta/factura/anular}" method="post">
+                    <input type="hidden" name="idFactura" th:value="${factura.idFactura}"/>
+                    <div class="modal-header bg-warning">
+                        <h5 class="modal-title" id="anularLabel"><i class="fa-solid fa-circle-radiation"></i> [[#{accion.confirmar}]]</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>[[#{factura.confirmarAnular(${factura.idFactura})}]]</p>
+                        <h6>[[#{factura.confirmarAnular2}]]</h6>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fa-solid fa-ban"></i> [[#{factura.anular}]]
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa-solid fa-xmark"></i> [[#{accion.cerrar}]]
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 7 Fragmento para cambiar la cantidad de un producto del carrito, como modificaItem en el carrito de Tienda.
+     Solo se cambia la cantidad; para quitar el producto está el botón Eliminar del carrito. -->
+<section th:fragment="modificaItem">
+    <div class="titulo-pagina">
+        <h1>[[#{venta.modificarCantidad}]]</h1>
+    </div>
+    <div class="py-3">
+        <a th:href="@{/venta/carrito}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> [[#{venta.volverCarrito}]]
+        </a>
+    </div>
+    <div class="card mx-auto tarjeta-modifica">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-4 text-center mb-3 mb-md-0">
+                    <img th:if="${item.producto.rutaImagen != null}" th:src="${item.producto.rutaImagen}"
+                         th:alt="${item.producto.nombreProducto}" class="imagen-producto-grande"/>
+                    <i th:unless="${item.producto.rutaImagen != null}" class="fa-solid fa-box-open fa-5x text-muted"></i>
+                </div>
+                <div class="col-md-8">
+                    <h4>[[${item.producto.nombreProducto}]]</h4>
+                    <p class="text-muted small mb-1">[[${item.producto.descripcion}]]</p>
+                    <!-- El precio va en data-precio sin formato para que venta.js recalcule el subtotal -->
+                    <p class="mb-1">[[#{inventario.precio}]]:
+                        <span id="modificaPrecio" th:data-precio="${item.precioUnitario}">₡[[${#numbers.formatDecimal(item.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</span></p>
+                    <p class="mb-3">[[#{inventario.stock}]]: [[${item.producto.stockActual}]]</p>
+                    <form th:action="@{/venta/carrito/actualizar}" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="idProducto" th:value="${item.producto.idProducto}"/>
+                        <div class="col-sm-6">
+                            <label for="modificaCantidad">[[#{inventario.cantidad}]]</label>
+                            <div class="input-group">
+                                <button type="button" class="btn btn-outline-secondary" data-paso="-1">
+                                    <i class="fa-solid fa-minus"></i></button>
+                                <!-- max = existencias actuales; el controlador lo vuelve a validar -->
+                                <input type="number" id="modificaCantidad" name="cantidad" min="1" step="1"
+                                       th:max="${item.producto.stockActual}" th:value="${item.cantidad}"
+                                       class="form-control text-center" required/>
+                                <button type="button" class="btn btn-outline-secondary" data-paso="1">
+                                    <i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="submit" class="btn btn-funeraria w-100">
+                                <i class="fa-solid fa-floppy-disk"></i> [[#{accion.guardar}]]
+                            </button>
+                        </div>
+                    </form>
+                    <div class="alert alert-light text-end mt-3 mb-0">
+                        <strong class="fs-5">[[#{servicio.subtotal}]]:
+                            <span id="modificaSubtotal">₡[[${#numbers.formatDecimal(item.subtotal, 1, 'COMMA', 2, 'POINT')}]]</span>
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

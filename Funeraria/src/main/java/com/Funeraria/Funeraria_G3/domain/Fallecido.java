@@ -12,6 +12,7 @@ import java.util.List;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
+// Fallecido registrado por la funeraria (HU-04). Igual que el cliente, su nombre vive en Persona.
 @Getter
 @Setter
 @NoArgsConstructor

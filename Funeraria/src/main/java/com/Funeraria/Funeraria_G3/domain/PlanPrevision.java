@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import lombok.*;
 
+// Plan de previsión que se le vende al cliente (HU-10). Tiene una vigencia y los
+// servicios que cubre; el precio sale de la suma de los costos de esos servicios.
 @Getter
 @Setter
 @NoArgsConstructor

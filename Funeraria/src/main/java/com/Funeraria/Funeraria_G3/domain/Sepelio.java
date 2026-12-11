@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
+// Programación de un sepelio (HU-06 y HU-07): fecha, hora, responsable y la unidad
+// de sepultura que se le reserva (HU-09).
 @Getter
 @Setter
 @NoArgsConstructor

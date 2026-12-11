@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- HU-19: reportes gerenciales (solo Administrador). Comparte pestañas con el de morosidad -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <div class="panel">
+            <aside th:replace="~{general/fragmentos :: menu('reportes')}"></aside>
+            <main class="contenido">
+                <section th:replace="~{reporte/fragmentos :: pestanas('gerencial')}"></section>
+                <section th:replace="~{reporte/fragmentos :: filtroGerencial}"></section>
+                <section th:replace="~{reporte/fragmentos :: resultadoGerencial}"></section>
+            </main>
+        </div>
+
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

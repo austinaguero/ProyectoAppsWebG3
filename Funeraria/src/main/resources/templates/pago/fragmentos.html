@@ -3,6 +3,8 @@
     <div class="titulo-pagina">
         <h1>[[#{pago.titulo}]]</h1>
     </div>
+    <!-- HU-13: alerta de cuotas en mora -->
+    <section th:replace="~{general/fragmentos :: alertaMora}"></section>
     <div class="modal fade" id="pagoModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -174,25 +176,53 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <!-- Detalle de cuotas del contrato, oculto hasta que se pulse «Ver cuotas» -->
-                                <tr class="collapse detalle-cuotas" th:id="${'cuotas' + f.idFinanciamiento}">
+                                <!-- Detalle de cuotas (plan de pagos) del contrato, oculto hasta que se pulse «Ver cuotas».
+                                     Si se filtró este plan por estado (HU-11 criterio 2) se muestra abierto. -->
+                                <tr class="collapse detalle-cuotas" th:id="${'cuotas' + f.idFinanciamiento}"
+                                    th:with="filtrado=${planContrato != null and planContrato == f.idFinanciamiento}"
+                                    th:classappend="${filtrado} ? 'show'">
                                     <td colspan="7">
+                                        <!-- HU-11 criterio 2: filtro por el estado de las cuotas (consulta SQL) -->
+                                        <form method="post" th:action="@{/pago/consultaSQL}" class="row g-2 align-items-center mb-2">
+                                            <input type="hidden" name="buscar" th:value="${f.idFinanciamiento}"/>
+                                            <input type="hidden" name="planContrato" th:value="${f.idFinanciamiento}"/>
+                                            <div class="col-auto">
+                                                <label class="col-form-label" th:for="${'estadoCuota' + f.idFinanciamiento}">[[#{pago.filtrarCuotas}]]</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <select name="estadoCuota" class="form-select form-select-sm" th:id="${'estadoCuota' + f.idFinanciamiento}">
+                                                    <option value="" th:selected="${!filtrado or estadoCuota == ''}">[[#{pago.todasCuotas}]]</option>
+                                                    <option value="alDia" th:selected="${filtrado and estadoCuota == 'alDia'}">[[#{pago.alDia}]]</option>
+                                                    <option value="mora" th:selected="${filtrado and estadoCuota == 'mora'}">[[#{pago.mora}]]</option>
+                                                    <option value="pagado" th:selected="${filtrado and estadoCuota == 'pagado'}">[[#{pago.pagado}]]</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-auto">
+                                                <button type="submit" class="btn btn-sm btn-funeraria">
+                                                    <i class="fa-solid fa-filter"></i> [[#{reporte.filtrar}]]
+                                                </button>
+                                            </div>
+                                        </form>
                                         <table class="table table-sm mb-0">
                                             <thead>
                                                 <tr>
                                                     <th>[[#{pago.cuotaTitulo}]]</th>
                                                     <th>[[#{pago.monto}]]</th>
                                                     <th>[[#{pago.vence}]]</th>
+                                                    <th>[[#{pago.recargo}]]</th>
                                                     <th>[[#{sepelio.estado}]]</th>
                                                     <th>[[#{pago.recibo}]]</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <!-- Las cuotas se recorren por número para mostrarlas en orden -->
+                                                <!-- Las cuotas se recorren por número para mostrarlas en orden. En el plan filtrado
+                                                     se ocultan las que no devolvió la consulta SQL (siguen en la página porque
+                                                     pago.js usa las pendientes para calcular el pago de varias cuotas). -->
                                                 <tr th:each="n : ${#numbers.sequence(1, #lists.size(f.cuotas))}"
                                                     th:with="c=${f.cuotas.^[numeroCuota == #root.n]},
                                                              pagada=${c.estado.nombreEstado == 'Pagada'},
                                                              vencida=${!pagada and c.fechaVencimiento.isBefore(hoy)}"
+                                                    th:classappend="${filtrado and !#lists.contains(cuotasFiltradas, c)} ? 'd-none'"
                                                     th:attr="data-pendiente=${!pagada},
                                                              data-numero=${c.numeroCuota},
                                                              data-monto=${c.monto},
@@ -200,6 +230,12 @@
                                                     <td>[[${c.numeroCuota}]]</td>
                                                     <td class="text-nowrap">₡[[${#numbers.formatDecimal(c.monto, 1, 'COMMA', 2, 'POINT')}]]</td>
                                                     <td>[[${#temporals.format(c.fechaVencimiento, 'dd/MM/yyyy')}]]</td>
+                                                    <!-- HU-11 criterio 1: recargo aplicado (cobrado en el pago o pendiente si está vencida) -->
+                                                    <td class="text-nowrap">
+                                                        <th:block th:if="${pagada and !#lists.isEmpty(c.pagos)}">₡[[${#numbers.formatDecimal(#aggregates.sum(c.pagos.![recargo]), 1, 'COMMA', 2, 'POINT')}]]</th:block>
+                                                        <th:block th:if="${vencida}">₡[[${#numbers.formatDecimal(c.monto * tasaRecargo, 1, 'COMMA', 2, 'POINT')}]]</th:block>
+                                                        <th:block th:if="${!pagada and !vencida}">₡0.00</th:block>
+                                                    </td>
                                                     <td>
                                                         <span th:if="${pagada}" class="badge estado pagado">[[#{pago.pagado}]]</span>
                                                         <span th:if="${vencida}" class="badge estado mora">[[#{pago.mora}]]</span>
@@ -215,6 +251,9 @@
                                                                 · [[#{pago.recargo}]] ₡[[${#numbers.formatDecimal(p.recargo, 1, 'COMMA', 2, 'POINT')}]]</span>
                                                         </small>
                                                     </td>
+                                                </tr>
+                                                <tr th:if="${filtrado and #lists.isEmpty(cuotasFiltradas)}">
+                                                    <td colspan="6" class="text-center text-muted">[[#{pago.sinCuotasEstado}]]</td>
                                                 </tr>
                                             </tbody>
                                         </table>

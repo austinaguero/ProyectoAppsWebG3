@@ -114,6 +114,10 @@
                                                 th:data-fecha="${#temporals.format(s.fechaSolicitud, 'yyyy-MM-dd')}">
                                             <i class="fas fa-pencil-alt"></i> [[#{accion.actualizar}]]
                                         </button>
+                                        <!-- HU-15: orden de servicio con sus productos e insumos -->
+                                        <a th:href="@{/servicio/productos/{id}(id=${s.idServicio})}" class="btn btn-sm btn-funeraria">
+                                            <i class="fa-solid fa-boxes-stacked"></i> [[#{servicio.productos}]]
+                                        </a>
                                         <button type="button" class="btn btn-sm btn-danger"
                                                 data-bs-toggle="modal" data-bs-target="#confirmModal"
                                                 th:data-bs-id="${s.idServicio}"
@@ -135,6 +139,166 @@
                 <div class="card-body"><h3>[[#{servicio.total}]]</h3>
                     <h4 class="fs-2"><i class="fa-solid fa-hand-holding-heart"></i> [[${totalServicios}]]</h4>
                 </div></div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Fragmento (HU-15) con los datos de la orden de servicio y el cambio de estado a «En Ejecución» o
+     «Completado», que descuenta del inventario los productos de la lista -->
+<section th:fragment="ordenServicio">
+    <div class="titulo-pagina">
+        <h1>[[#{servicio.orden(${servicio.idServicio})}]]</h1>
+    </div>
+    <div class="py-3">
+        <a th:href="@{/servicio/listado}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> [[#{servicio.volver}]]
+        </a>
+    </div>
+    <!-- HU-15 criterio 2: alerta de los productos sin existencias suficientes (bloquean el cambio de estado) -->
+    <th:block th:with="faltantes=${productos.?[cantidad > producto.stockActual]}">
+        <div class="alert alerta-mora" role="alert" th:if="${!descontado and !faltantes.isEmpty()}">
+            <h5><i class="fa-solid fa-triangle-exclamation"></i> [[#{servicio.alertaStock}]]</h5>
+            <ul class="mb-0">
+                <li th:each="sp : ${faltantes}">
+                    [[#{servicio.faltante(${sp.producto.nombreProducto},${sp.cantidad},${sp.producto.stockActual})}]]
+                </li>
+            </ul>
+        </div>
+    </th:block>
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{servicio.datos}]]</h4></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4"><small class="text-muted d-block">[[#{servicio.fallecido}]]</small>
+                            [[${servicio.fallecido.persona.nombreCompleto}]]</div>
+                        <div class="col-md-3"><small class="text-muted d-block">[[#{servicio.tipo}]]</small>
+                            [[${servicio.tipoServicio.nombreTipo}]]</div>
+                        <div class="col-md-3"><small class="text-muted d-block">[[#{servicio.fechaSolicitud}]]</small>
+                            [[${#temporals.format(servicio.fechaSolicitud, 'dd/MM/yyyy')}]]</div>
+                        <div class="col-md-2"><small class="text-muted d-block">[[#{sepelio.estado}]]</small>
+                            <span class="badge estado">[[${servicio.estado.nombreEstado}]]</span></div>
+                        <div class="col-12" th:if="${servicio.descripcion != null and !servicio.descripcion.isBlank()}">
+                            <small class="text-muted d-block">[[#{servicio.descripcion}]]</small>
+                            [[${servicio.descripcion}]]</div>
+                    </div>
+                    <hr/>
+                    <!-- Cambio de estado: solo mientras el servicio no esté «Completado» -->
+                    <form method="post" th:action="@{/servicio/estado}" class="row g-2 align-items-end"
+                          th:if="${servicio.estado.nombreEstado != 'Completado'}">
+                        <input type="hidden" name="idServicio" th:value="${servicio.idServicio}"/>
+                        <div class="col-md-4">
+                            <label for="servicioNuevoEstado">[[#{servicio.nuevoEstado}]]</label>
+                            <select id="servicioNuevoEstado" name="idEstado" class="form-select" required>
+                                <option value="">[[#{sepelio.seleccione}]]</option>
+                                <option th:each="e : ${estadosEjecucion}" th:value="${e.idEstado}"
+                                        th:unless="${e.nombreEstado == servicio.estado.nombreEstado}">[[${e.nombreEstado}]]</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="servicioResponsableEstado">[[#{inventario.responsable}]]</label>
+                            <!-- HU-20: el responsable es el usuario conectado -->
+                            <input type="text" id="servicioResponsableEstado" class="form-control" readonly
+                                   th:value="${session.nombreUsuario}"/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-funeraria">
+                                <i class="fa-solid fa-arrows-rotate"></i> [[#{servicio.cambiarEstado}]]
+                            </button>
+                        </div>
+                    </form>
+                    <small class="text-muted d-block mt-2" th:if="${!descontado}">[[#{servicio.ayudaDescuento}]]</small>
+                    <small class="text-muted d-block mt-2" th:if="${descontado}">
+                        <i class="fa-solid fa-circle-check"></i> [[#{servicio.yaDescontado}]]</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Fragmento (HU-15) con la lista de productos e insumos que requiere el servicio -->
+<section th:fragment="productosServicio">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{servicio.listaProductos}]]</h4></div>
+                <div class="card-body">
+                    <!-- La lista solo se cambia antes de descontar los productos del inventario -->
+                    <form method="post" th:action="@{/servicio/productos/agregar}" class="row g-2 align-items-end mb-3"
+                          th:if="${!descontado}">
+                        <input type="hidden" name="servicio.idServicio" th:value="${servicio.idServicio}"/>
+                        <div class="col-md-6">
+                            <label for="servicioProducto">[[#{inventario.producto}]]</label>
+                            <select id="servicioProducto" name="producto.idProducto" class="form-select" required>
+                                <option value="">[[#{sepelio.seleccione}]]</option>
+                                <!-- Cada producto va una sola vez: no se ofrecen los que ya están en la lista
+                                     y los que no tienen existencias no se pueden escoger -->
+                                <option th:each="p : ${productosActivos}" th:value="${p.idProducto}"
+                                        th:unless="${#lists.contains(productos.![producto.idProducto], p.idProducto)}"
+                                        th:disabled="${p.stockActual <= 0}"
+                                        th:data-stock="${p.stockActual}">
+                                    [[${p.nombreProducto}]] ([[#{inventario.stockTexto(${p.stockActual})}]])
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="servicioCantidad">[[#{inventario.cantidad}]]</label>
+                            <!-- El máximo es el stock disponible del producto escogido (servicio.js) -->
+                            <input type="number" id="servicioCantidad" name="cantidad" min="1" step="1" class="form-control" required/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-funeraria">
+                                <i class="fa-solid fa-plus"></i> [[#{servicio.agregarProducto}]]
+                            </button>
+                        </div>
+                    </form>
+                    <div class="table-responsive" th:if="${productos != null and !productos.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{inventario.producto}]]</th>
+                                    <th>[[#{inventario.cantidad}]]</th>
+                                    <th>[[#{inventario.precio}]]</th>
+                                    <th>[[#{servicio.subtotal}]]</th>
+                                    <th>[[#{inventario.stock}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="sp : ${productos}">
+                                    <td>[[${sp.producto.nombreProducto}]]</td>
+                                    <td>[[${sp.cantidad}]]</td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(sp.producto.precioUnitario, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td class="text-nowrap">₡[[${#numbers.formatDecimal(sp.subtotal, 1, 'COMMA', 2, 'POINT')}]]</td>
+                                    <td>
+                                        [[${sp.producto.stockActual}]]
+                                        <span th:if="${!descontado and sp.cantidad > sp.producto.stockActual}"
+                                              class="badge estado mora">[[#{servicio.stockInsuficiente}]]</span>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-danger" th:if="${!descontado}"
+                                                data-bs-toggle="modal" data-bs-target="#confirmModal"
+                                                th:data-bs-id="${sp.idServicioProducto}"
+                                                th:data-bs-descripcion="${' ' + sp.producto.nombreProducto}">
+                                            <i class="fa-solid fa-trash"></i> [[#{accion.eliminar}]]
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" class="text-end">[[#{servicio.totalProductos}]]</th>
+                                    <th class="text-nowrap">₡[[${#numbers.formatDecimal(#aggregates.sum(productos.![subtotal]), 1, 'COMMA', 2, 'POINT')}]]</th>
+                                    <th colspan="2"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${productos == null or productos.empty}">
+                        <span>[[#{servicio.sinProductos}]]</span></div>
+                </div>
+            </div>
         </div>
     </div>
 </section>

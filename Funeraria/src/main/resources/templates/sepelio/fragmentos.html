@@ -60,6 +60,7 @@
                             <label for="sepelioResponsable">[[#{sepelio.responsable}]]</label>
                             <select id="sepelioResponsable" name="responsable.cedulaUsuario" class="form-select">
                                 <option value="">[[#{sepelio.seleccione}]]</option>
+                                <!-- Colaboradores = usuarios activos con rol Personal operativo -->
                                 <option th:each="u : ${colaboradores}" th:value="${u.cedulaUsuario}">
                                     [[${u.persona.nombreCompleto}]]
                                 </option>

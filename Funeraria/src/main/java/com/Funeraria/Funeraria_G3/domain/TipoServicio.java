@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de tipos de servicio funerario.
 @Getter
 @Setter
 @NoArgsConstructor

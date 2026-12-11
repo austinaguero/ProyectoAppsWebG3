@@ -1,0 +1,196 @@
+<!-- 1 Fragmento con el título y el formulario (modal) para crear y editar un usuario con sus roles (HU-20 criterio 1) -->
+<section th:fragment="formulario">
+    <div class="titulo-pagina">
+        <h1>[[#{usuario.titulo}]]</h1>
+    </div>
+    <div class="py-3">
+        <button type="button"
+                class="btn btn-funeraria"
+                data-bs-toggle="modal"
+                data-bs-target="#usuarioModal"
+                data-modo="agregar"
+                th:data-titulo="#{usuario.agregar}">
+            <i class="fa-solid fa-plus"></i>
+            [[#{usuario.agregar}]]
+        </button>
+    </div>
+    <div class="modal fade" id="usuarioModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <!-- Si usuarioEditar trae valor es una modificación y se pide confirmación antes de guardar -->
+                <form id="usuarioForm"
+                      method="post"
+                      th:action="@{/usuario/guardar}"
+                      enctype="multipart/form-data"
+                      data-confirmar-edicion="usuarioEditar">
+                    <div class="modal-header encabezado-modal">
+                        <h5 class="modal-title" id="usuarioModalTitulo"></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- usuario.js lo llena con "true" al editar; con eso el controlador sabe si revisa la cédula repetida y si la contraseña es obligatoria -->
+                        <input type="hidden" id="usuarioEditar" name="editar"/>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="usuarioCedula">[[#{usuario.cedula}]]</label>
+                                <input type="text" id="usuarioCedula" name="cedulaUsuario" maxlength="20"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="usuarioCorreo">[[#{usuario.correo}]]</label>
+                                <input type="email" id="usuarioCorreo" name="correo" maxlength="150"
+                                       class="form-control"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="usuarioNombre">[[#{usuario.nombre}]]</label>
+                                <input type="text" id="usuarioNombre" name="nombre" maxlength="100"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="usuarioApellido1">[[#{usuario.apellido1}]]</label>
+                                <input type="text" id="usuarioApellido1" name="apellido1" maxlength="100"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="usuarioApellido2">[[#{usuario.apellido2}]]</label>
+                                <input type="text" id="usuarioApellido2" name="apellido2" maxlength="100"
+                                       class="form-control"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="usuarioUsuario">[[#{usuario.usuario}]]</label>
+                                <input type="text" id="usuarioUsuario" name="usuario" maxlength="50"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="usuarioContrasena">[[#{usuario.contrasena}]]</label>
+                                <input type="password" id="usuarioContrasena" name="contrasena" minlength="8"
+                                       class="form-control" autocomplete="new-password"/>
+                                <small class="text-muted" id="usuarioContrasenaAyuda"
+                                       th:data-nuevo="#{usuario.contrasenaNuevo}"
+                                       th:data-editar="#{usuario.contrasenaEditar}"></small>
+                            </div>
+                            <!-- Foto del usuario: se sube a Firebase Storage (como la imagen del usuario en Tienda) -->
+                            <div class="col-md-6">
+                                <label for="usuarioImagenFile">[[#{usuario.imagen}]]</label>
+                                <input type="file" id="usuarioImagenFile" name="imagenFile" accept="image/*" class="form-control"
+                                       th:data-maximo="#{producto.imagenGrande}"/>
+                                <small class="text-muted">[[#{usuario.imagenAyuda}]]</small>
+                            </div>
+                            <div class="col-md-6 text-center">
+                                <img id="usuarioPreview" class="d-none imagen-usuario-grande" alt=""/>
+                            </div>
+                            <!-- HU-20 criterio 1: roles del usuario (al menos uno) -->
+                            <div class="col-12">
+                                <label>[[#{usuario.roles}]]</label>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <div class="form-check" th:each="r : ${roles}">
+                                        <input class="form-check-input usuario-rol" type="checkbox" name="idRoles"
+                                               th:id="'usuarioRol' + ${r.idRol}" th:value="${r.idRol}"/>
+                                        <label class="form-check-label" th:for="'usuarioRol' + ${r.idRol}"
+                                               th:title="${r.descripcion}">[[${r.nombreRol}]]</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fa-solid fa-xmark"></i> [[#{accion.cerrar}]]
+                        </button>
+                        <button type="submit" class="btn btn-funeraria">
+                            <i class="fa-solid fa-floppy-disk"></i> [[#{accion.guardar}]]
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2 Fragmento con el listado de usuarios, sus roles y su estado (HU-20 criterio 2: activar o desactivar) -->
+<section th:fragment="listado">
+    <div class="row">
+        <div class="col-xl-9 mb-3">
+            <div class="card">
+                <div class="card-header"><h4 class="mb-0">[[#{usuario.listado}]]</h4></div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${usuarios != null and !usuarios.empty}">
+                        <table class="table table-hover tabla-funeraria align-middle">
+                            <thead>
+                                <tr>
+                                    <th>[[#{usuario.usuario}]]</th>
+                                    <th>[[#{usuario.nombreCompleto}]]</th>
+                                    <th>[[#{usuario.correo}]]</th>
+                                    <th>[[#{usuario.roles}]]</th>
+                                    <th>[[#{sepelio.estado}]]</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="u : ${usuarios}"
+                                    th:with="correo=${u.persona.correos != null and !u.persona.correos.empty ? u.persona.correos[0].nombreCorreo : ''}">
+                                    <td class="text-nowrap">
+                                        <!-- Foto del usuario (Firebase Storage); sin foto se muestra el ícono -->
+                                        <img th:if="${u.rutaImagen != null}" th:src="${u.rutaImagen}" alt=""
+                                             class="imagen-usuario me-2"/>
+                                        <i th:unless="${u.rutaImagen != null}" class="fa-solid fa-circle-user fa-2x text-muted me-2 align-middle"></i>
+                                        <span class="d-inline-block align-middle">[[${u.usuario}]]<br/><small class="text-muted">[[${u.cedulaUsuario}]]</small></span>
+                                    </td>
+                                    <td>[[${u.persona.nombreCompleto}]]</td>
+                                    <td>[[${correo}]]</td>
+                                    <td>
+                                        <span class="badge estado me-1" th:each="r : ${u.roles}">[[${r.nombreRol}]]</span>
+                                        <!-- Un usuario recién registrado queda sin roles hasta que el administrador se los asigne -->
+                                        <span class="text-muted" th:if="${u.roles.empty}">[[#{usuario.sinRoles}]]</span>
+                                    </td>
+                                    <td><span class="badge estado" th:classappend="${u.estado.nombreEstado != 'Activo'} ? 'mora'">[[${u.estado.nombreEstado}]]</span></td>
+                                    <td class="text-nowrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#usuarioModal"
+                                                data-modo="editar"
+                                                th:data-titulo="#{usuario.editar}"
+                                                th:data-cedula="${u.cedulaUsuario}"
+                                                th:data-imagen="${u.rutaImagen}"
+                                                th:data-nombre="${u.persona.nombre}"
+                                                th:data-apellido1="${u.persona.apellido1}"
+                                                th:data-apellido2="${u.persona.apellido2}"
+                                                th:data-correo="${correo}"
+                                                th:data-usuario="${u.usuario}"
+                                                th:data-roles="${#strings.listJoin(u.roles.![idRol], ',')}">
+                                            <i class="fas fa-pencil-alt"></i> [[#{accion.actualizar}]]
+                                        </button>
+                                        <!-- HU-20 criterio 2: eliminación lógica; un usuario «Pendiente» se activa por correo -->
+                                        <form method="post" th:action="@{/usuario/estado}" class="d-inline"
+                                              th:if="${u.estado.nombreEstado == 'Activo' or u.estado.nombreEstado == 'Inactivo'}">
+                                            <input type="hidden" name="cedulaUsuario" th:value="${u.cedulaUsuario}"/>
+                                            <button type="submit" class="btn btn-sm btn-danger"
+                                                    th:if="${u.estado.nombreEstado == 'Activo'}">
+                                                <i class="fa-solid fa-user-slash"></i> [[#{usuario.desactivar}]]
+                                            </button>
+                                            <button type="submit" class="btn btn-sm btn-funeraria"
+                                                    th:unless="${u.estado.nombreEstado == 'Activo'}">
+                                                <i class="fa-solid fa-user-check"></i> [[#{usuario.activar}]]
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-2" th:if="${usuarios == null or usuarios.empty}">
+                        <span>[[#{lista.vacia}]]</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <div class="card text-center tarjeta-total mb-3">
+                <div class="card-body"><h3>[[#{usuario.total}]]</h3>
+                    <h4 class="fs-2"><i class="fa-solid fa-users"></i> [[${totalUsuarios}]]</h4>
+                </div></div>
+            <a th:href="@{/usuario_rol/mantenimiento}" class="btn btn-secondary w-100">
+                <i class="fa-solid fa-user-shield"></i> [[#{menu.permisos}]]</a>
+        </div>
+    </div>
+</section>

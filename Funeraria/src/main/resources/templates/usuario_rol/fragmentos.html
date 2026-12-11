@@ -1,0 +1,93 @@
+<!-- 1 Fragmento para buscar un usuario y agregarle o quitarle roles (HU-20 criterio 1) -->
+<section th:fragment="asignar">
+    <div class="titulo-pagina">
+        <h1>[[#{usuarioRol.titulo}]]</h1>
+    </div>
+    <!-- GET para que la búsqueda quede en la URL y se pueda recargar la página -->
+    <form method="GET" th:action="@{/usuario_rol/buscar}" class="row g-2 my-3">
+        <div class="col-md-6">
+            <input type="text" name="usuario" class="form-control" required
+                   th:value="${buscado}" th:placeholder="#{usuarioRol.buscarTexto}"/>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-funeraria">
+                <i class="fa-solid fa-magnifying-glass"></i> [[#{cliente.buscar}]]
+            </button>
+            <a th:href="@{/usuario_rol/mantenimiento}" class="btn btn-secondary">
+                <i class="fa-solid fa-eraser"></i> [[#{cliente.limpiar}]]
+            </a>
+        </div>
+    </form>
+
+    <div class="row" th:if="${usuario != null}">
+        <!-- Datos del usuario -->
+        <div class="col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="fa-solid fa-circle-user"></i> [[#{usuarioRol.usuario}]]</h5></div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><strong>[[#{usuario.usuario}]]:</strong> [[${usuario.usuario}]]</li>
+                    <li class="list-group-item"><strong>[[#{usuario.nombreCompleto}]]:</strong> [[${usuario.persona.nombreCompleto}]]</li>
+                    <li class="list-group-item"><strong>[[#{usuario.cedula}]]:</strong> [[${usuario.cedulaUsuario}]]</li>
+                    <li class="list-group-item"><strong>[[#{sepelio.estado}]]:</strong>
+                        <span class="badge estado">[[${usuario.estado.nombreEstado}]]</span></li>
+                </ul>
+            </div>
+        </div>
+        <!-- Roles asignados -->
+        <div class="col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="fa-solid fa-check-circle"></i> [[#{usuarioRol.asignados}]]</h5></div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(rolesAsignados)}" class="p-3 text-center text-muted">
+                        [[#{usuario.sinRoles}]]</div>
+                    <table th:unless="${#lists.isEmpty(rolesAsignados)}" class="table tabla-funeraria mb-0 align-middle">
+                        <tbody>
+                            <tr th:each="rol : ${rolesAsignados}">
+                                <td>[[${rol.nombreRol}]]<br/><small class="text-muted">[[${rol.descripcion}]]</small></td>
+                                <td class="text-end">
+                                    <form method="post" th:action="@{/usuario_rol/eliminar}">
+                                        <input type="hidden" name="idRol" th:value="${rol.idRol}"/>
+                                        <input type="hidden" name="usuario" th:value="${usuario.usuario}"/>
+                                        <button class="btn btn-sm btn-danger" type="submit" th:title="#{usuarioRol.quitar}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- Roles que todavía puede recibir -->
+        <div class="col-lg-4 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="fa-solid fa-plus-square"></i> [[#{usuarioRol.disponibles}]]</h5></div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(rolesDisponibles)}" class="p-3 text-center text-muted">
+                        [[#{usuarioRol.todosAsignados}]]</div>
+                    <table th:unless="${#lists.isEmpty(rolesDisponibles)}" class="table tabla-funeraria mb-0 align-middle">
+                        <tbody>
+                            <tr th:each="rol : ${rolesDisponibles}">
+                                <td>[[${rol.nombreRol}]]<br/><small class="text-muted">[[${rol.descripcion}]]</small></td>
+                                <td class="text-end">
+                                    <form method="post" th:action="@{/usuario_rol/agregar}">
+                                        <input type="hidden" name="idRol" th:value="${rol.idRol}"/>
+                                        <input type="hidden" name="usuario" th:value="${usuario.usuario}"/>
+                                        <button class="btn btn-sm btn-funeraria" type="submit" th:title="#{usuarioRol.agregar}">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" role="alert" th:if="${usuario == null and buscado != null}">
+        <i class="fas fa-exclamation-triangle"></i> [[#{usuarioRol.noExiste(${buscado})}]]
+    </div>
+</section>

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+// Unidades de sepultura: consulta por cementerio y sector (HU-08) y reserva (HU-09).
 @Repository
 public interface UnidadSepulturaRepository extends JpaRepository<UnidadSepultura, Integer> {
 

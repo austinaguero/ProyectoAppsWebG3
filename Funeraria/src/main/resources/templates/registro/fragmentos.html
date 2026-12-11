@@ -1,0 +1,151 @@
+<!-- 1 Fragmento para que una persona solicite su usuario: se crea «Pendiente» y se le envía un correo para activarlo -->
+<section th:fragment="nuevo">
+    <div class="row my-5 mx-0">
+        <div class="col-md-8 col-lg-6 offset-md-2 offset-lg-3">
+            <div class="card">
+                <div class="card-header encabezado-modal text-center">
+                    <h2 class="mb-0">[[#{registro.titulo}]]</h2>
+                </div>
+                <div class="card-body">
+                    <p>[[#{registro.texto}]]</p>
+                    <form method="POST" th:action="@{/registro/crearUsuario}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="registroCedula">[[#{usuario.cedula}]]</label>
+                                <input type="text" id="registroCedula" name="cedulaUsuario" maxlength="20"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="registroUsuario">[[#{usuario.usuario}]]</label>
+                                <input type="text" id="registroUsuario" name="usuario" maxlength="50"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="registroNombre">[[#{usuario.nombre}]]</label>
+                                <input type="text" id="registroNombre" name="nombre" maxlength="100"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="registroApellido1">[[#{usuario.apellido1}]]</label>
+                                <input type="text" id="registroApellido1" name="apellido1" maxlength="100"
+                                       class="form-control" required/>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="registroApellido2">[[#{usuario.apellido2}]]</label>
+                                <input type="text" id="registroApellido2" name="apellido2" maxlength="100"
+                                       class="form-control"/>
+                            </div>
+                            <div class="col-12">
+                                <label for="registroCorreo">[[#{usuario.correo}]]</label>
+                                <input type="email" id="registroCorreo" name="correo" maxlength="150"
+                                       class="form-control" required/>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-around mt-4">
+                            <a th:href="@{/login}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> [[#{registro.volverLogin}]]</a>
+                            <button class="btn btn-funeraria" type="submit">
+                                <i class="fas fa-user-plus"></i> [[#{registro.enviar}]]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2 Fragmento para «recordar contraseña»: con el usuario o el correo se envía un enlace para escoger otra -->
+<section th:fragment="recordar">
+    <div class="row my-5 mx-0">
+        <div class="col-md-6 col-lg-4 offset-md-3 offset-lg-4">
+            <div class="card">
+                <div class="card-header encabezado-modal text-center">
+                    <h2 class="mb-0">[[#{registro.recordar.us}]]</h2>
+                </div>
+                <div class="card-body">
+                    <p>[[#{registro.recordar.texto}]]</p>
+                    <form method="POST" th:action="@{/registro/recordarUsuario}">
+                        <div class="mb-3">
+                            <label for="recordarUsuario">[[#{usuario.usuario}]]</label>
+                            <input type="text" id="recordarUsuario" name="usuario" maxlength="50" class="form-control"/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="recordarCorreo">[[#{usuario.correo}]]</label>
+                            <input type="email" id="recordarCorreo" name="correo" maxlength="150" class="form-control"/>
+                        </div>
+                        <div class="d-flex justify-content-around mt-4">
+                            <a th:href="@{/login}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> [[#{registro.volverLogin}]]</a>
+                            <button class="btn btn-funeraria" type="submit">
+                                <i class="fas fa-envelope"></i> [[#{registro.enviar}]]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 Fragmento que abre el enlace del correo: la persona escoge su contraseña y el usuario queda «Activo» -->
+<section th:fragment="activarUsuario">
+    <div class="row my-5 mx-0">
+        <div class="col-md-6 col-lg-4 offset-md-3 offset-lg-4">
+            <div class="card">
+                <div class="card-header encabezado-modal text-center">
+                    <h2 class="mb-0">[[#{registro.activar}]]</h2>
+                </div>
+                <div class="card-body">
+                    <p>[[#{registro.activar.texto(${usuario.persona.nombreCompleto},${usuario.usuario})}]]</p>
+                    <form method="POST" th:action="@{/registro/activar}" enctype="multipart/form-data">
+                        <input type="hidden" name="usuario" th:value="${usuario.usuario}"/>
+                        <input type="hidden" name="clave" th:value="${clave}"/>
+                        <div class="mb-3">
+                            <label for="activarContrasena">[[#{usuario.contrasena}]]</label>
+                            <input type="password" id="activarContrasena" name="contrasena" minlength="8"
+                                   class="form-control" required/>
+                        </div>
+                        <div class="mb-3">
+                            <label for="activarConfirmacion">[[#{usuario.confirmacion}]]</label>
+                            <input type="password" id="activarConfirmacion" name="confirmacion" minlength="8"
+                                   class="form-control" required/>
+                        </div>
+                        <!-- Foto opcional, como en la activación de Tienda: se sube a Firebase al activar -->
+                        <div class="mb-3">
+                            <label for="activarImagenFile">[[#{usuario.imagen}]]</label>
+                            <input type="file" id="activarImagenFile" name="imagenFile" accept="image/*" class="form-control"
+                                   th:data-maximo="#{producto.imagenGrande}"
+                                   onchange="mostrarImagen(this, 'activarPreview');"/>
+                            <small class="text-muted">[[#{usuario.imagenAyuda}]]</small>
+                            <div class="text-center mt-2">
+                                <img id="activarPreview" class="d-none imagen-usuario-grande" alt=""/>
+                            </div>
+                        </div>
+                        <div th:if="${error != null}" class="alert alert-danger" role="alert">[[${error}]]</div>
+                        <div class="text-center mt-4">
+                            <button class="btn btn-funeraria" type="submit">
+                                <i class="fas fa-user-check"></i> [[#{registro.activarBoton}]]</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Fragmento con el resultado del registro, la activación o el «recordar contraseña» -->
+<section th:fragment="salida">
+    <div class="row my-5 mx-0">
+        <div class="col-md-6 offset-md-3">
+            <div class="card">
+                <div class="card-header encabezado-modal text-center">
+                    <h2 class="mb-0">[[${titulo}]]</h2>
+                </div>
+                <div class="card-body text-center">
+                    <p>[[${mensaje}]]</p>
+                    <a th:href="@{/login}" class="btn btn-funeraria">
+                        <i class="fas fa-sign-in-alt"></i> [[#{registro.volverLogin}]]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

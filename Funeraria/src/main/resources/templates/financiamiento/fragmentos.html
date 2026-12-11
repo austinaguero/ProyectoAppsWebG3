@@ -46,8 +46,8 @@
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label for="financiamientoCuotas">[[#{financiamiento.cantidadCuotas}]]</label>
-                            <input type="number" id="financiamientoCuotas" name="cantidadCuotas" min="1" max="60"
+                            <label for="financiamientoCuotas">[[#{financiamiento.cantidadCuotas(${cuotasMax})}]]</label>
+                            <input type="number" id="financiamientoCuotas" name="cantidadCuotas" min="1" th:max="${cuotasMax}"
                                    class="form-control" required/>
                         </div>
                         <div class="mb-3">
@@ -126,7 +126,8 @@
                                     <td><span class="badge estado">[[${f.estado.nombreEstado}]]</span></td>
                                     <td class="text-nowrap">
                                         <!-- HU-11: abre el estado de cuenta del contrato en Pagos -->
-                                        <form method="post" th:action="@{/pago/consultaSQL}" class="d-inline">
+                                        <form method="post" th:action="@{/pago/consultaSQL}" class="d-inline"
+                                              sec:authorize="hasRole('Contador')">
                                             <input type="hidden" name="buscar" th:value="${f.idFinanciamiento}"/>
                                             <button type="submit" class="btn btn-sm btn-funeraria">
                                                 <i class="fa-solid fa-money-bill"></i> [[#{financiamiento.verCuotas}]]

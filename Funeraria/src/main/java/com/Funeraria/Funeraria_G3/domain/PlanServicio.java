@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Relación entre un plan y cada servicio funerario que incluye.
 @Getter
 @Setter
 @NoArgsConstructor

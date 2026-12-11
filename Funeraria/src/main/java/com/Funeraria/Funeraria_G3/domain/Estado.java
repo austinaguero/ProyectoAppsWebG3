@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import lombok.*;
 
+// Catálogo de estados que comparten casi todas las tablas (Activo, Inactivo, Pendiente,
+// Pagada, Disponible, Reservada, Anulada...). Por eso los servicios buscan el estado por nombre.
 @Getter
 @Setter
 @NoArgsConstructor

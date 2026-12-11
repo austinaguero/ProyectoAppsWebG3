@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// Catálogos de provincia, cantón y distrito para los selects en cascada de la dirección.
+// Se mandan completos a la vista y el filtrado se hace con JavaScript, así no hay que ir al servidor
+// cada vez que se cambia la provincia.
 @Service
 @RequiredArgsConstructor
 public class DireccionService {
@@ -20,16 +23,19 @@ public class DireccionService {
     private final CantonRepository cantonRepository;
     private final DistritoRepository distritoRepository;
 
+    // Provincias en orden de código (1 San José ... 7 Limón)
     @Transactional(readOnly = true)
     public List<Provincia> getProvincias() {
         return provinciaRepository.findAllByOrderByIdProvinciaAsc();
     }
 
+    // Todos los cantones; cada uno trae su provincia para poder filtrarlos
     @Transactional(readOnly = true)
     public List<Canton> getCantones() {
         return cantonRepository.findAllByOrderByIdCantonAsc();
     }
 
+    // Todos los distritos; cada uno trae su cantón
     @Transactional(readOnly = true)
     public List<Distrito> getDistritos() {
         return distritoRepository.findAllByOrderByIdDistritoAsc();

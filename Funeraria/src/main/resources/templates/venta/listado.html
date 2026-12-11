@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!-- HU-17 y HU-18: historial de ventas con su buscador -->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{general/fragmentos :: head}"></head>
+    <body>
+        <div class="panel">
+            <aside th:replace="~{general/fragmentos :: menu('facturacion')}"></aside>
+            <main class="contenido">
+                <section th:replace="~{venta/fragmentos :: busqueda}"></section>
+                <section th:replace="~{venta/fragmentos :: listado}"></section>
+            </main>
+        </div>
+
+        <section th:replace="~{general/fragmentos :: mostrarToast}"></section>
+        <footer th:replace="~{general/fragmentos :: footer}"></footer>
+    </body>
+</html>

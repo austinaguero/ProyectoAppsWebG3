@@ -34,6 +34,50 @@
        * fide_pagos_tb.recargo: recargo cobrado al pagar una cuota vencida
          (monto_pagado = monto de la cuota + recargo). El porcentaje se configura en
          application.properties (pago.recargo.porcentaje).
+   - 2026-12-01 HU-13 Alerta de cuotas en mora mayor a 10 días:
+       * Teléfonos y correos de prueba de los clientes 303330333 y 606660666
+         (el reporte de morosidad muestra el contacto del cliente).
+   - 2026-12-01 HU-14 Registro de entradas de productos al inventario:
+       * Tabla nueva fide_movimientos_inventario_tb (entradas y, en la HU-15, salidas)
+         con fecha y hora, documento de soporte y usuario responsable.
+       * Catálogo de productos e insumos funerarios en fide_productos_tb.
+   - 2026-12-01 Mantenimiento de productos del inventario:
+       * fide_productos_tb.id_producto AUTO_INCREMENT (los productos se crean desde el sistema).
+   - 2026-12-01 HU-15 Descuento automático de inventario por servicio funerario:
+       * Estados 9 «En Ejecución» y 10 «Completado» para los servicios funerarios.
+       * fide_servicio_producto_tb: llave propia id_servicio_producto AUTO_INCREMENT y
+         UNIQUE (id_servicio, id_producto) en lugar de la llave compuesta.
+   - 2026-12-01 HU-16 Alerta de stock mínimo:
+       * Tabla nueva fide_alertas_stock_tb: la alerta se activa cuando una salida deja el producto
+         por debajo de su stock mínimo y se desactiva (sin borrarse) cuando una entrada lo repone.
+   - 2026-12-04 HU-17 Registrar venta de productos:
+       * fide_ventas_tb.id_venta AUTO_INCREMENT y columna cedula_usuario (vendedor, FK a fide_usuarios_tb).
+       * fide_detalle_venta_tb: llave propia id_detalle_venta AUTO_INCREMENT, UNIQUE (id_venta, id_producto)
+         y columna subtotal (cantidad por precio unitario).
+       * Vendedora de prueba con el rol «Encargado de ventas» (Marta Vega Rojas).
+   - 2026-12-04 Factura de la venta (como el carrito de Tienda), base de la HU-18:
+       * fide_facturacion_tb.id_factura AUTO_INCREMENT: número consecutivo que no se reutiliza.
+       * UNIQUE fide_facturacion_id_venta_uq: una sola factura por venta.
+   - 2026-12-04 HU-18 Generar factura con número consecutivo:
+       * Estado 11 «Anulada»: la factura no se modifica ni se elimina, solo se anula y su número
+         no se reutiliza; la venta también queda «Anulada» y sus productos vuelven al inventario.
+   - 2026-12-07 HU-20 Gestionar usuarios y roles (seguridad igual que Tienda):
+       * Tabla nueva fide_usuario_rol_tb: un usuario puede tener varios roles (como usuario_rol de Tienda);
+         se migró el rol de cada usuario y se quitó la columna fide_usuarios_tb.id_rol.
+       * Tabla nueva fide_rutas_tb: qué rol exige cada ruta (como ruta de Tienda), según el rol de cada historia.
+       * Tabla nueva fide_constantes_tb (como constante de Tienda): servidor.http para los enlaces de los correos.
+       * Contraseñas con BCrypt y usuarios de prueba: administrador (los 4 roles) y contador.
+   - 2026-12-07 Constantes del sistema (mantenimiento del Administrador, fide_constantes_tb):
+       * pago.recargo.porcentaje, pago.mora.alerta.dias y sepelio.duracion.horas salen de
+         application.properties y pasan a la tabla, para cambiarlas sin reiniciar el sistema.
+       * financiamiento.cuotas.max: cantidad máxima de cuotas de un contrato (antes fija en 60).
+       * empresa.*: datos de la funeraria que se imprimen en la factura (HU-17/HU-18).
+   - 2026-12-07 Imágenes de productos en Firebase Storage (como Tienda):
+       * fide_productos_tb.ruta_imagen VARCHAR(1024) NULL con la URL de la foto del producto.
+   - 2026-12-10 Piezas de Tienda que faltaban:
+       * fide_usuarios_tb.ruta_imagen VARCHAR(1024) NULL: foto del usuario en Firebase Storage
+         (como rutaImagen del usuario en Tienda); se muestra en el menú junto al nombre.
+       * Ruta pública /fav/** en fide_rutas_tb para el favicon (también en el login, sin sesión).
    - 2026-10-23 Catálogos y datos de prueba (estados, roles, tipos, personas,
      usuarios, cliente, fallecidos, servicios, cementerios y unidades).
    ===================================================================== */
@@ -280,15 +324,52 @@ CREATE TABLE IF NOT EXISTS fide_roles_tb (
 CREATE TABLE IF NOT EXISTS fide_usuarios_tb (
     cedula_usuario VARCHAR(20) NOT NULL,
     usuario VARCHAR(50) NOT NULL,
+    -- Cambio HU-20: contraseña cifrada con BCrypt (Spring Security, igual que Tienda)
     contrasena VARCHAR(255) NOT NULL,
     fecha_creacion DATE NOT NULL DEFAULT (CURRENT_DATE),
-    id_rol INT NOT NULL,
+    -- Cambio: foto del usuario en Firebase Storage (URL firmada, como rutaImagen del usuario en Tienda)
+    ruta_imagen VARCHAR(1024),
+    -- Cambio HU-20: se quitó id_rol; los roles del usuario están en fide_usuario_rol_tb
+    -- id_estado: 1 «Activo», 2 «Inactivo» (desactivado, no puede iniciar sesión), 7 «Pendiente» (por activar)
     id_estado INT NOT NULL,
     CONSTRAINT fide_usuarios_cedula_usuario_pk PRIMARY KEY (cedula_usuario),
     CONSTRAINT fide_usuarios_usuario_uq UNIQUE (usuario),
     CONSTRAINT fide_usuarios_cedula_fk FOREIGN KEY (cedula_usuario) REFERENCES fide_personas_tb (cedula),
-    CONSTRAINT fide_usuarios_id_rol_fk FOREIGN KEY (id_rol) REFERENCES fide_roles_tb (id_rol),
     CONSTRAINT fide_usuarios_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
+) ENGINE = InnoDB;
+
+-- Cambio HU-20: tabla nueva con los roles de cada usuario (como usuario_rol en Tienda)
+CREATE TABLE IF NOT EXISTS fide_usuario_rol_tb (
+    cedula_usuario VARCHAR(20) NOT NULL,
+    id_rol INT NOT NULL,
+    CONSTRAINT fide_usuario_rol_pk PRIMARY KEY (cedula_usuario, id_rol),
+    CONSTRAINT fide_usuario_rol_cedula_usuario_fk FOREIGN KEY (cedula_usuario) REFERENCES fide_usuarios_tb (cedula_usuario),
+    CONSTRAINT fide_usuario_rol_id_rol_fk FOREIGN KEY (id_rol) REFERENCES fide_roles_tb (id_rol)
+) ENGINE = InnoDB;
+
+-- Cambio HU-20: tabla nueva con las rutas del sistema y el rol que exige cada una (como ruta en Tienda).
+-- requiere_rol 0: ruta pública; 1: solo los usuarios con el rol id_rol.
+CREATE TABLE IF NOT EXISTS fide_rutas_tb (
+    id_ruta INT NOT NULL AUTO_INCREMENT,
+    ruta VARCHAR(100) NOT NULL,
+    requiere_rol TINYINT(1) NOT NULL DEFAULT 1,
+    id_rol INT NULL,
+    id_estado INT NOT NULL,
+    CONSTRAINT fide_rutas_id_ruta_pk PRIMARY KEY (id_ruta),
+    CONSTRAINT fide_rutas_ruta_uq UNIQUE (ruta),
+    CONSTRAINT fide_rutas_id_rol_fk FOREIGN KEY (id_rol) REFERENCES fide_roles_tb (id_rol),
+    CONSTRAINT fide_rutas_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
+) ENGINE = InnoDB;
+
+-- Cambio HU-20: tabla nueva con constantes del sistema (como constante en Tienda)
+CREATE TABLE IF NOT EXISTS fide_constantes_tb (
+    id_constante INT NOT NULL AUTO_INCREMENT,
+    atributo VARCHAR(25) NOT NULL,
+    valor VARCHAR(150) NOT NULL,
+    id_estado INT NOT NULL,
+    CONSTRAINT fide_constantes_id_constante_pk PRIMARY KEY (id_constante),
+    CONSTRAINT fide_constantes_atributo_uq UNIQUE (atributo),
+    CONSTRAINT fide_constantes_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS fide_direcciones_cementerios_tb (
@@ -366,60 +447,112 @@ CREATE TABLE IF NOT EXISTS fide_sepelios_tb (
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS fide_productos_tb (
-    id_producto INT NOT NULL,
+    -- Cambio: AUTO_INCREMENT para crear productos desde el mantenimiento de inventario
+    id_producto INT NOT NULL AUTO_INCREMENT,
     nombre_producto VARCHAR(100) NOT NULL,
     descripcion VARCHAR(500) NOT NULL,
     precio_unitario DECIMAL(10, 2),
     stock_actual INT NOT NULL,
     stock_minimo INT NOT NULL,
+    -- Cambio: foto del producto en Firebase Storage (URL firmada, como ruta_imagen en Tienda)
+    ruta_imagen VARCHAR(1024),
     id_estado INT NOT NULL,
     CONSTRAINT fide_productos_id_producto_pk PRIMARY KEY (id_producto),
     CONSTRAINT fide_productos_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
 ) ENGINE = InnoDB;
 
+-- Cambio HU-14: tabla nueva con el historial de movimientos del inventario.
+-- tipo_movimiento: 'Entrada' (HU-14) o 'Salida' (HU-15); la cantidad siempre es positiva.
+CREATE TABLE IF NOT EXISTS fide_movimientos_inventario_tb (
+    id_movimiento INT NOT NULL AUTO_INCREMENT,
+    id_producto INT NOT NULL,
+    tipo_movimiento VARCHAR(20) NOT NULL,
+    cantidad INT NOT NULL,
+    documento_soporte VARCHAR(100),
+    fecha_movimiento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    cedula_usuario VARCHAR(20) NOT NULL,
+    id_estado INT NOT NULL,
+    CONSTRAINT fide_movimientos_inventario_id_movimiento_pk PRIMARY KEY (id_movimiento),
+    CONSTRAINT fide_movimientos_inventario_id_producto_fk FOREIGN KEY (id_producto) REFERENCES fide_productos_tb (id_producto),
+    CONSTRAINT fide_movimientos_inventario_cedula_usuario_fk FOREIGN KEY (cedula_usuario) REFERENCES fide_usuarios_tb (cedula_usuario),
+    CONSTRAINT fide_movimientos_inventario_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
+) ENGINE = InnoDB;
+
+-- Cambio HU-16: tabla nueva con las alertas de stock mínimo. id_estado: 1 «Activo» mientras el producto
+-- siga por debajo del mínimo, 2 «Inactivo» cuando una entrada lo repone (el registro se conserva).
+CREATE TABLE IF NOT EXISTS fide_alertas_stock_tb (
+    id_alerta INT NOT NULL AUTO_INCREMENT,
+    id_producto INT NOT NULL,
+    stock_alerta INT NOT NULL,
+    stock_minimo INT NOT NULL,
+    fecha_alerta DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_desactivacion DATETIME NULL,
+    id_estado INT NOT NULL,
+    CONSTRAINT fide_alertas_stock_id_alerta_pk PRIMARY KEY (id_alerta),
+    CONSTRAINT fide_alertas_stock_id_producto_fk FOREIGN KEY (id_producto) REFERENCES fide_productos_tb (id_producto),
+    CONSTRAINT fide_alertas_stock_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
+) ENGINE = InnoDB;
+
 CREATE TABLE IF NOT EXISTS fide_ventas_tb (
-    id_venta INT NOT NULL,
+    -- Cambio HU-17: AUTO_INCREMENT, el número de venta lo genera la base
+    id_venta INT NOT NULL AUTO_INCREMENT,
     cedula_cliente VARCHAR(20) NOT NULL,
+    -- Cambio HU-17: vendedor que registra la venta
+    cedula_usuario VARCHAR(20) NOT NULL,
     fecha_venta DATE NOT NULL DEFAULT (CURRENT_DATE),
     total_venta DECIMAL(10, 2) NOT NULL,
     id_estado INT NOT NULL,
     CONSTRAINT fide_ventas_id_venta_pk PRIMARY KEY (id_venta),
     CONSTRAINT fide_ventas_cedula_cliente_fk FOREIGN KEY (cedula_cliente) REFERENCES fide_clientes_tb (cedula_cliente),
+    CONSTRAINT fide_ventas_cedula_usuario_fk FOREIGN KEY (cedula_usuario) REFERENCES fide_usuarios_tb (cedula_usuario),
     CONSTRAINT fide_ventas_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS fide_facturacion_tb (
-    id_factura INT NOT NULL,
+    -- Cambio: AUTO_INCREMENT, el número consecutivo de la factura lo genera la base
+    id_factura INT NOT NULL AUTO_INCREMENT,
     id_venta INT NOT NULL,
     cedula_cliente VARCHAR(20) NOT NULL,
     fecha_emision DATE NOT NULL DEFAULT (CURRENT_DATE),
     monto_total DECIMAL(10, 2) NOT NULL,
     id_estado INT NOT NULL,
     CONSTRAINT fide_facturacion_id_factura_pk PRIMARY KEY (id_factura),
+    -- Cambio: una sola factura por venta
+    CONSTRAINT fide_facturacion_id_venta_uq UNIQUE (id_venta),
     CONSTRAINT fide_facturacion_id_venta_fk FOREIGN KEY (id_venta) REFERENCES fide_ventas_tb (id_venta),
     CONSTRAINT fide_facturacion_cedula_cliente_fk FOREIGN KEY (cedula_cliente) REFERENCES fide_clientes_tb (cedula_cliente),
     CONSTRAINT fide_facturacion_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS fide_servicio_producto_tb (
+    -- Cambio HU-15: llave propia AUTO_INCREMENT (lista de productos del servicio desde el sistema)
+    id_servicio_producto INT NOT NULL AUTO_INCREMENT,
     id_servicio INT NOT NULL,
     id_producto INT NOT NULL,
     cantidad INT,
     subtotal DECIMAL(10, 2),
     id_estado INT NOT NULL,
-    CONSTRAINT fide_servicio_producto_id_pk PRIMARY KEY (id_servicio, id_producto),
+    CONSTRAINT fide_servicio_producto_id_pk PRIMARY KEY (id_servicio_producto),
+    -- Cambio HU-15: un producto aparece una sola vez en la lista de un servicio
+    CONSTRAINT fide_servicio_producto_uq UNIQUE (id_servicio, id_producto),
     CONSTRAINT fide_servicio_producto_id_servicio_fk FOREIGN KEY (id_servicio) REFERENCES fide_servicios_tb (id_servicio),
     CONSTRAINT fide_servicio_producto_id_producto_fk FOREIGN KEY (id_producto) REFERENCES fide_productos_tb (id_producto),
     CONSTRAINT fide_servicio_producto_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS fide_detalle_venta_tb (
+    -- Cambio HU-17: llave propia AUTO_INCREMENT (las líneas de la venta se crean desde el sistema)
+    id_detalle_venta INT NOT NULL AUTO_INCREMENT,
     id_venta INT NOT NULL,
     id_producto INT NOT NULL,
     cantidad INT,
     precio_unitario DECIMAL(10, 2),
+    -- Cambio HU-17: subtotal de la línea (cantidad por precio unitario)
+    subtotal DECIMAL(10, 2),
     id_estado INT NOT NULL,
-    CONSTRAINT fide_detalle_venta_id_pk PRIMARY KEY (id_venta, id_producto),
+    CONSTRAINT fide_detalle_venta_id_pk PRIMARY KEY (id_detalle_venta),
+    -- Cambio HU-17: un producto aparece una sola vez en el detalle de una venta
+    CONSTRAINT fide_detalle_venta_uq UNIQUE (id_venta, id_producto),
     CONSTRAINT fide_detalle_venta_id_venta_fk FOREIGN KEY (id_venta) REFERENCES fide_ventas_tb (id_venta),
     CONSTRAINT fide_detalle_venta_id_producto_fk FOREIGN KEY (id_producto) REFERENCES fide_productos_tb (id_producto),
     CONSTRAINT fide_detalle_venta_id_estado_fk FOREIGN KEY (id_estado) REFERENCES fide_estado_tb (id_estado)
@@ -441,7 +574,10 @@ INSERT IGNORE INTO fide_estado_tb (id_estado, nombre_estado) VALUES
     (5, 'Reservada'),
     (6, 'Ocupada'),
     (7, 'Pendiente'),   -- cuota sin pagar (HU-11 / HU-12)
-    (8, 'Pagada');      -- cuota pagada (HU-12)
+    (8, 'Pagada'),      -- cuota pagada (HU-12)
+    (9, 'En Ejecución'), -- servicio en ejecución: descuenta sus productos del inventario (HU-15)
+    (10, 'Completado'), -- servicio completado (HU-15)
+    (11, 'Anulada');    -- factura y venta anuladas (HU-18)
 
 INSERT IGNORE INTO fide_roles_tb (id_rol, nombre_rol, descripcion, id_estado) VALUES
     (1, 'Administrador', 'Acceso total al sistema', 1),
@@ -458,6 +594,17 @@ INSERT IGNORE INTO fide_tipos_unidad_tb (id_tipo_unidad, nombre_tipo_unidad, id_
     (1, 'Nicho', 1),
     (2, 'Bóveda', 1),
     (3, 'Mausoleo', 1);
+
+-- HU-14: catálogo de productos e insumos funerarios (existencias iniciales y mínimas)
+INSERT IGNORE INTO fide_productos_tb (id_producto, nombre_producto, descripcion, precio_unitario, stock_actual, stock_minimo, id_estado) VALUES
+    (1, 'Ataúd de madera estándar', 'Ataúd de pino con acabado barnizado', 350000.00, 8, 3, 1),
+    (2, 'Ataúd de lujo', 'Ataúd de caoba con interior acolchado', 950000.00, 2, 2, 1),
+    (3, 'Urna para cenizas', 'Urna metálica con placa grabada', 120000.00, 10, 4, 1),
+    (4, 'Arreglo floral', 'Corona de flores naturales', 45000.00, 15, 5, 1),
+    (5, 'Velas (paquete de 12)', 'Velas blancas para velación', 6000.00, 40, 10, 1),
+    (6, 'Libro de condolencias', 'Libro de firmas con cubierta de cuero', 15000.00, 12, 4, 1),
+    (7, 'Cruz de madera', 'Cruz de madera para sepultura', 25000.00, 6, 3, 1),
+    (8, 'Placa conmemorativa', 'Placa de bronce con nombre y fechas', 60000.00, 5, 2, 1);
 
 -- HU-12: métodos de pago
 INSERT IGNORE INTO fide_tipo_metodo_pago_tb (id_metodo_pago, nombre_metodo_pago, id_estado) VALUES
@@ -1097,13 +1244,81 @@ INSERT IGNORE INTO fide_personas_tb (cedula, nombre, apellido_1, apellido_2, id_
     ('606660666', 'Ana', 'Rojas', 'Mora', 1);           -- cliente (HU-04)
 
 -- Colaboradores operativos (responsables de sepelios, HU-06 y HU-07)
-INSERT IGNORE INTO fide_usuarios_tb (cedula_usuario, usuario, contrasena, id_rol, id_estado) VALUES
-    ('101110111', 'lduran', '{noop}cambiar', 2, 1),
-    ('202220222', 'crojas', '{noop}cambiar', 2, 1);
+-- HU-20: contraseña inicial de todos los usuarios de prueba: Funeraria2026 (guardada con BCrypt; cámbiela al entrar)
+INSERT IGNORE INTO fide_usuarios_tb (cedula_usuario, usuario, contrasena, id_estado) VALUES
+    ('101110111', 'lduran', '$2a$10$GHXJqMWWpGAeZaGrqINXZefIjKbLD7w/gwLn0z.59P4zJK1S2MpsK', 1),
+    ('202220222', 'crojas', '$2a$10$GHXJqMWWpGAeZaGrqINXZefIjKbLD7w/gwLn0z.59P4zJK1S2MpsK', 1);
+
+-- HU-17: vendedora (rol «Encargado de ventas») que registra las ventas de productos
+INSERT IGNORE INTO fide_personas_tb (cedula, nombre, apellido_1, apellido_2, id_estado) VALUES
+    ('909990999', 'Marta', 'Vega', 'Rojas', 1);
+INSERT IGNORE INTO fide_usuarios_tb (cedula_usuario, usuario, contrasena, id_estado) VALUES
+    ('909990999', 'mvega', '$2a$10$GHXJqMWWpGAeZaGrqINXZefIjKbLD7w/gwLn0z.59P4zJK1S2MpsK', 1);
+
+-- HU-20: administrador (con los 4 roles) y contador de prueba
+INSERT IGNORE INTO fide_personas_tb (cedula, nombre, apellido_1, apellido_2, id_estado) VALUES
+    ('100100100', 'Administrador', 'del', 'Sistema', 1),
+    ('505050505', 'Rocío', 'Campos', 'Mena', 1);
+INSERT IGNORE INTO fide_usuarios_tb (cedula_usuario, usuario, contrasena, id_estado) VALUES
+    ('100100100', 'admin', '$2a$10$GHXJqMWWpGAeZaGrqINXZefIjKbLD7w/gwLn0z.59P4zJK1S2MpsK', 1),
+    ('505050505', 'rcampos', '$2a$10$GHXJqMWWpGAeZaGrqINXZefIjKbLD7w/gwLn0z.59P4zJK1S2MpsK', 1);
+
+-- HU-20: roles de cada usuario (1 Administrador, 2 Personal operativo, 3 Encargado de ventas, 4 Contador)
+INSERT IGNORE INTO fide_usuario_rol_tb (cedula_usuario, id_rol) VALUES
+    ('100100100', 1), ('100100100', 2), ('100100100', 3), ('100100100', 4),
+    ('101110111', 2),
+    ('202220222', 2),
+    ('909990999', 3),
+    ('505050505', 4);
+
+-- HU-20: rutas públicas y el rol que exige cada módulo, según el rol de cada historia de usuario.
+-- La página principal (/principal) solo pide haber iniciado sesión.
+INSERT IGNORE INTO fide_rutas_tb (ruta, requiere_rol, id_rol, id_estado) VALUES
+    ('/', 0, NULL, 1), ('/index', 0, NULL, 1), ('/login', 0, NULL, 1), ('/acceso_denegado', 0, NULL, 1),
+    ('/registro/**', 0, NULL, 1), ('/webjars/**', 0, NULL, 1), ('/css/**', 0, NULL, 1), ('/js/**', 0, NULL, 1),
+    ('/img/**', 0, NULL, 1), ('/favicon.ico', 0, NULL, 1), ('/error', 0, NULL, 1),
+    -- Cambio: íconos de la pestaña (static/fav, como en Tienda)
+    ('/fav/**', 0, NULL, 1),
+    -- Administrador: HU-19 reportes gerenciales y HU-20 usuarios, roles y constantes
+    ('/reporte/gerencial', 1, 1, 1), ('/reporte/consultaSQLGerencial', 1, 1, 1),
+    ('/usuario/**', 1, 1, 1), ('/usuario_rol/**', 1, 1, 1), ('/constante/**', 1, 1, 1),
+    -- Personal operativo: HU-04 a HU-09 y HU-14 a HU-16
+    ('/fallecido/**', 1, 2, 1), ('/servicio/**', 1, 2, 1), ('/sepelio/**', 1, 2, 1), ('/unidad/**', 1, 2, 1),
+    ('/inventario/**', 1, 2, 1), ('/producto/**', 1, 2, 1),
+    -- Encargado de ventas: HU-01 a HU-03, HU-10, HU-17 y HU-18
+    ('/cliente/**', 1, 3, 1), ('/financiamiento/**', 1, 3, 1), ('/venta/**', 1, 3, 1),
+    -- Contador: HU-11 a HU-13
+    ('/pago/**', 1, 4, 1), ('/reporte/listado', 1, 4, 1), ('/reporte/consultaSQL', 1, 4, 1);
+
+-- HU-20: servidor de los enlaces de activación y recuperación que se envían por correo (como en Tienda)
+INSERT IGNORE INTO fide_constantes_tb (atributo, valor, id_estado) VALUES
+    ('servidor.http', 'http://localhost:8092', 1);
+
+-- Cambio: reglas del negocio y datos de la empresa como constantes (antes en application.properties o fijas)
+INSERT IGNORE INTO fide_constantes_tb (atributo, valor, id_estado) VALUES
+    ('pago.recargo.porcentaje', '5', 1),        -- HU-12: % de recargo de una cuota pagada vencida
+    ('pago.mora.alerta.dias', '10', 1),         -- HU-13: días de atraso que disparan la alerta de mora
+    ('sepelio.duracion.horas', '2', 1),         -- HU-07: horas que el responsable queda ocupado por sepelio
+    ('financiamiento.cuotas.max', '60', 1),     -- HU-10: cantidad máxima de cuotas de un contrato
+    -- HU-17/HU-18: datos de la funeraria en el encabezado de la factura (valores de ejemplo, cámbielos)
+    ('empresa.nombre', 'Servicios Funerarios Memoriales del Valle', 1),
+    ('empresa.cedula.juridica', '3-101-000000', 1),
+    ('empresa.telefono', '2222-0000', 1),
+    ('empresa.correo', 'info@memorialesdelvalle.com', 1),
+    ('empresa.direccion', 'San José, Costa Rica', 1);
 
 INSERT IGNORE INTO fide_clientes_tb (cedula_cliente, referencia_familiar, id_estado) VALUES
     ('303330333', 'Familia Araya', 1),
     ('606660666', 'Familia Rojas', 1);
+
+-- HU-13: contacto de los clientes de prueba (reporte de morosidad)
+INSERT IGNORE INTO fide_telefono_tb (cedula, num_telefono, id_estado) VALUES
+    ('303330333', '8888-3033', 1),
+    ('606660666', '8888-6066', 1);
+
+INSERT IGNORE INTO fide_correo_tb (cedula, nombre_correo, id_estado) VALUES
+    ('303330333', 'jorge.araya@correo.com', 1),
+    ('606660666', 'ana.rojas@correo.com', 1);
 
 INSERT IGNORE INTO fide_fallecidos_tb (cedula_fallecido, cedula_cliente, fecha_nacimiento, fecha_fallecimiento, lugar_fallecimiento, causa_fallecimiento, id_estado) VALUES
     ('404440444', '303330333', '1950-04-12', '2026-10-20', 'Hospital México', 'Causas naturales', 1),

@@ -1,9 +1,11 @@
 <!DOCTYPE html>
+<!-- HU-01 a HU-03: pantalla de clientes. Solo arma la página; el contenido está en cliente/fragmentos.html -->
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{general/fragmentos :: head}"></head>
     <body>
         <div class="panel">
+            <!-- El parámetro del menú es la opción que queda marcada como activa -->
             <aside th:replace="~{general/fragmentos :: menu('clientes')}"></aside>
             <main class="contenido">
                 <section th:replace="~{cliente/fragmentos :: formulario}"></section>
